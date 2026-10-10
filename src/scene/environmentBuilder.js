@@ -303,14 +303,14 @@ export class EnvironmentBuilder {
       // Temple, Canteen & Office Garden
       { x: -74, z: 10 }, { x: -40, z: 10 }, { x: -40, z: 22 },
       { x: -70, z: 34 }, { x: -42, z: 34 }, { x: -56, z: 24 }, { x: -56, z: 44 },
-      { x: -84, z: 70 }, { x: -48, z: 70 }, { x: -78, z: 82 }, { x: -54, z: 82 },
+      { x: -88, z: 70 }, { x: -44, z: 70 }, { x: -90, z: 86 }, { x: -42, z: 86 },
 
       // South Entrance & Parking Boulevard
       { x: -28, z: 72 }, { x: -24, z: 82 }, { x: 20, z: 72 }, { x: 24, z: 82 },
       { x: -4, z: 84 }, { x: 8, z: 84 },
 
       // Central Ground Perimeter Tree Ring
-      { x: -38, z: 24 }, { x: -38, z: -10 }, { x: -26, z: -32 }, { x: 18, z: -32 },
+      { x: -38, z: 24 }, { x: -38, z: -10 }, { x: -38, z: -32 }, { x: 18, z: -32 },
       { x: 38, z: -12 }, { x: 38, z: 22 }, { x: 24, z: 38 }, { x: -24, z: 38 },
 
       // Steamh Building & South-East Grove
@@ -335,9 +335,11 @@ export class EnvironmentBuilder {
       group.add(tree);
     });
 
-    // Formal Hedges along Pavilion & Office
-    this.createHedgeRow(group, -24, 16, 46, 0); // Along pavilion front
-    this.createHedgeRow(group, -86, -46, 78, 0); // Along office front
+    // Formal Hedges flanking Pavilion & Office
+    this.createHedgeRow(group, -32, -22, 54, 0); // Flanking pavilion west
+    this.createHedgeRow(group, 14, 24, 54, 0);   // Flanking pavilion east
+    this.createHedgeRow(group, -94, -82, 86, 0); // Flanking office west
+    this.createHedgeRow(group, -50, -38, 86, 0); // Flanking office east
   }
 
   /**
@@ -402,13 +404,14 @@ export class EnvironmentBuilder {
   buildStreetFurniture(group) {
     // Streetlights along walkways
     const lightCoords = [
-      { x: -4, z: 86 }, { x: -4, z: 70 }, { x: -4, z: 54 }, { x: -4, z: 36 },
-      { x: -38, z: 32 }, { x: -38, z: 6 }, { x: -38, z: -26 },
-      { x: 38, z: 34 }, { x: 40, z: 6 }, { x: 38, z: -24 },
-      { x: 0, z: -26 }, { x: -28, z: -34 }, { x: -22, z: -78 },
-      { x: -56, z: 54 }, { x: -56, z: 34 }, { x: -56, z: 10 },
+      { x: -4, z: 86 }, { x: -4, z: 70 }, { x: -14, z: 56 },
+      { x: -22, z: 34 }, { x: 14, z: 34 }, // Flanking ground south walkway
+      { x: -42, z: 34 }, { x: -42, z: 4 }, { x: -42, z: -28 },
+      { x: 42, z: 34 }, { x: 42, z: 4 }, { x: 42, z: -28 },
+      { x: 0, z: -28 }, { x: -40, z: -32 }, { x: -22, z: -74 },
+      { x: -46, z: 56 }, { x: -56, z: 44 }, { x: -56, z: 18 },
       { x: -76, z: 28 }, { x: -76, z: -10 },
-      { x: 56, z: 12 }, { x: 54, z: -20 }, { x: 38, z: 58 },
+      { x: 56, z: 8 }, { x: 54, z: -20 }, { x: 36, z: 66 },
       // Roads
       { x: -50, z: 86 }, { x: 40, z: 86 }, { x: 80, z: -30 }, { x: 96, z: 10 }
     ];

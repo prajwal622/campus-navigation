@@ -14,5 +14,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // 2. Initialize Minimal Architectural HUD & Router
   const ui3D = new UI3DController(campus3D);
 
+  window.campus3D = campus3D;
+  window.ui3D = ui3D;
+
   console.log('SGBIT 3D Interactive Campus initialized successfully!');
 });
