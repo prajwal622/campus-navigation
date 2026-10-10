@@ -1,0 +1,1448 @@
+import * as THREE from 'three';
+
+export class BuildingBuilder {
+  constructor() {
+    this.initMaterials();
+  }
+
+  initMaterials() {
+    // Clean Architectural Materials & Finishes
+    this.matWall = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc, // Bright clean architectural off-white
+      roughness: 0.65,
+      metalness: 0.05
+    });
+
+    this.matWallWarm = new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9, // Subtle warm grey concrete
+      roughness: 0.7,
+      metalness: 0.05
+    });
+
+    this.matWallBeige = new THREE.MeshStandardMaterial({
+      color: 0xfef3c7, // Warm sandstone cream for traditional/hostel accents
+      roughness: 0.75,
+      metalness: 0.05
+    });
+
+    this.matPlinth = new THREE.MeshStandardMaterial({
+      color: 0x334155, // Dark granite / slate foundation plinth
+      roughness: 0.85,
+      metalness: 0.15
+    });
+
+    // Terracotta Roofing Materials (Belagavi / SGBIT Campus signature style)
+    this.matRoofTerracotta = new THREE.MeshStandardMaterial({
+      color: 0xc2410c, // Rich Mangalore / terracotta tile red
+      roughness: 0.65,
+      metalness: 0.08
+    });
+
+    this.matRoofTerracottaDark = new THREE.MeshStandardMaterial({
+      color: 0x9a3412, // Deep terracotta ridge capping & fascia
+      roughness: 0.7,
+      metalness: 0.05
+    });
+
+    this.matRoofWhite = new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9, // Clean white roof for utility/canteen annexes
+      roughness: 0.6,
+      metalness: 0.1
+    });
+
+    this.matRoofSlate = new THREE.MeshStandardMaterial({
+      color: 0x475569, // Slate roof membrane
+      roughness: 0.9,
+      metalness: 0.1
+    });
+
+    // Glass & Mullions
+    this.matGlass = new THREE.MeshStandardMaterial({
+      color: 0x0f172a, // Deep architectural tint
+      roughness: 0.15,
+      metalness: 0.85,
+      transparent: true,
+      opacity: 0.88
+    });
+
+    this.matGlassBlue = new THREE.MeshStandardMaterial({
+      color: 0x0284c7, // Modern cyan/blue tinted glass
+      roughness: 0.2,
+      metalness: 0.8,
+      transparent: true,
+      opacity: 0.84
+    });
+
+    this.matFrame = new THREE.MeshStandardMaterial({
+      color: 0x334155, // Charcoal window mullions
+      roughness: 0.5,
+      metalness: 0.6
+    });
+
+    this.matMetal = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8, // Stainless steel / aluminium
+      roughness: 0.35,
+      metalness: 0.85
+    });
+
+    this.matConcrete = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      roughness: 0.85,
+      metalness: 0.1
+    });
+
+    this.matAsphalt = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.9,
+      metalness: 0.1
+    });
+
+    // Temple Sacred Materials
+    this.matTempleStone = new THREE.MeshStandardMaterial({
+      color: 0xd97706, // Traditional warm carved sandstone / ochre
+      roughness: 0.7,
+      metalness: 0.1
+    });
+
+    this.matTempleGold = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b, // Gleaming golden brass Kalasha spire
+      roughness: 0.25,
+      metalness: 0.85
+    });
+
+    // Realistic Materials from Reference Photos
+    this.matOfficeWhite = new THREE.MeshStandardMaterial({
+      color: 0xffffff, // Brilliant white palace finish
+      roughness: 0.45,
+      metalness: 0.05
+    });
+
+    this.matOfficeBlueDome = new THREE.MeshStandardMaterial({
+      color: 0x1d4ed8, // Vibrant royal blue dome matching photo
+      roughness: 0.25,
+      metalness: 0.4
+    });
+
+    this.matOfficeGold = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      roughness: 0.2,
+      metalness: 0.85
+    });
+
+    this.matCSTexture = new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9, // Light architectural concrete
+      roughness: 0.7,
+      metalness: 0.05
+    });
+
+    this.matCSRailing = new THREE.MeshStandardMaterial({
+      color: 0xffffff, // Crisp white horizontal safety balcony railing
+      roughness: 0.35,
+      metalness: 0.6
+    });
+
+    this.matCSSignboard = new THREE.MeshStandardMaterial({
+      color: 0x1e3a8a, // Navy department signboard plaque
+      roughness: 0.3,
+      metalness: 0.3
+    });
+
+    this.matCSRedRailing = new THREE.MeshStandardMaterial({
+      color: 0xef4444, // Red parking barrier railing
+      roughness: 0.5
+    });
+
+    this.matCurbBlack = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.8
+    });
+
+    this.matCurbWhite = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.8
+    });
+  }
+
+  /**
+   * Builds a complete architectural 3D building group
+   */
+  buildBuilding(bldgConfig) {
+    const group = new THREE.Group();
+    group.name = `bldg_${bldgConfig.id}`;
+    group.userData = {
+      isBuilding: true,
+      id: bldgConfig.id,
+      name: bldgConfig.name,
+      shortName: bldgConfig.shortName || bldgConfig.name,
+      category: bldgConfig.category,
+      description: bldgConfig.description,
+      floors: bldgConfig.floors,
+      rooms: bldgConfig.rooms,
+      nodeId: bldgConfig.nodeId,
+      position: bldgConfig.position,
+      height: bldgConfig.height
+    };
+
+    const { width, depth } = bldgConfig.dimensions;
+    const height = bldgConfig.height;
+    const floors = bldgConfig.floors;
+
+    // Dispatch specialized architectural blueprints matching the updated map
+    switch (bldgConfig.wingConfig) {
+      case 'girls_hostel_quad':
+        this.buildGirlsHostelQuad(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'polytechnic_quadrangle':
+        this.buildPolytechnicQuadrangle(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'cs_tiered_block':
+        this.buildCSBuilding(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'academic_hipped':
+        this.buildAcademicBlock(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'seminar_auditorium':
+        this.buildSeminarHall(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'temple_shikhara':
+        this.buildCampusTemple(group, width, depth, height, bldgConfig);
+        break;
+
+      case 'canteen_complex':
+        this.buildCanteenComplex(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'office_admin_block':
+        this.buildOfficeBlock(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'residential_block':
+        this.buildResidentialBlock(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'steamh_stepped_block':
+        this.buildSteamhBlock(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'sports_pavilion_stand':
+        this.buildSportsPavilion(group, width, depth, height, bldgConfig);
+        break;
+
+      case 'open_athletic_ground':
+        this.buildSportsField(group, width, depth, bldgConfig);
+        break;
+
+      case 'main_entrance_plaza':
+        this.buildMainEntrancePlaza(group, width, depth, height, bldgConfig);
+        break;
+
+      case 'northeast_stepped_block':
+        this.buildNortheastComplex(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'bogale_block':
+        this.buildBogaleBlock(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'pavilion_simple':
+        this.buildSimplePavilion(group, width, depth, height, bldgConfig);
+        break;
+
+      case 'road_south':
+      case 'road_east':
+        // Roads handled in environment
+        break;
+
+      default:
+        this.buildStandardWing(group, width, depth, height, floors, bldgConfig);
+        break;
+    }
+
+    // Position and orientation
+    group.position.set(bldgConfig.position.x, bldgConfig.position.y, bldgConfig.position.z);
+    if (bldgConfig.rotationY) {
+      group.rotation.y = bldgConfig.rotationY;
+    }
+
+    // Enable shadows for all meshes
+    group.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        child.userData.buildingId = bldgConfig.id;
+      }
+    });
+
+    return group;
+  }
+
+  // =========================================================================
+  // ARCHITECTURAL HELPERS
+  // =========================================================================
+
+  createPlinth(w, d, h = 0.5) {
+    const geo = new THREE.BoxGeometry(w + 1.2, h, d + 1.2);
+    const mesh = new THREE.Mesh(geo, this.matPlinth);
+    mesh.position.y = h / 2;
+    return mesh;
+  }
+
+  /**
+   * Helper: Realistic Sloping Terracotta Hipped / Pitched Roof
+   * Uses exact custom BufferGeometry with eaves and ridge capping.
+   */
+  createTerracottaHippedRoof(w, d, roofHeight = 2.4, overhang = 0.6) {
+    const roofGroup = new THREE.Group();
+    const rw = w + overhang * 2;
+    const rd = d + overhang * 2;
+
+    const positions = [];
+    const indices = [];
+
+    if (rw >= rd) {
+      const inset = Math.min(rd * 0.45, rw * 0.25);
+      positions.push(
+        -rw / 2, 0, -rd / 2,
+        rw / 2, 0, -rd / 2,
+        rw / 2, 0, rd / 2,
+        -rw / 2, 0, rd / 2,
+        -rw / 2 + inset, roofHeight, 0,
+        rw / 2 - inset, roofHeight, 0
+      );
+      indices.push(
+        0, 3, 4, // left hip
+        1, 5, 2, // right hip
+        3, 2, 5,  3, 5, 4, // front slope
+        1, 0, 4,  1, 4, 5  // back slope
+      );
+    } else {
+      const inset = Math.min(rw * 0.45, rd * 0.25);
+      positions.push(
+        -rw / 2, 0, -rd / 2,
+        rw / 2, 0, -rd / 2,
+        rw / 2, 0, rd / 2,
+        -rw / 2, 0, rd / 2,
+        0, roofHeight, -rd / 2 + inset,
+        0, roofHeight, rd / 2 - inset
+      );
+      indices.push(
+        0, 4, 1, // back hip
+        3, 2, 5, // front hip
+        0, 3, 5,  0, 5, 4, // left slope
+        1, 4, 5,  1, 5, 2  // right slope
+      );
+    }
+
+    const roofGeo = new THREE.BufferGeometry();
+    roofGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    roofGeo.setIndex(indices);
+    roofGeo.computeVertexNormals();
+
+    const roofMesh = new THREE.Mesh(roofGeo, this.matRoofTerracotta);
+    roofGroup.add(roofMesh);
+
+    // Overhanging Eaves Base Slab
+    const eaveGeo = new THREE.BoxGeometry(rw + 0.2, 0.2, rd + 0.2);
+    const eaveMesh = new THREE.Mesh(eaveGeo, this.matRoofTerracottaDark);
+    eaveMesh.position.y = 0.1;
+    roofGroup.add(eaveMesh);
+
+    // Ridge Capping along top ridge
+    if (rw >= rd) {
+      const ridgeLen = Math.max(0.5, rw - Math.min(rd * 0.45, rw * 0.25) * 2);
+      const ridgeGeo = new THREE.BoxGeometry(ridgeLen + 0.3, 0.22, 0.35);
+      const ridgeMesh = new THREE.Mesh(ridgeGeo, this.matRoofTerracottaDark);
+      ridgeMesh.position.set(0, roofHeight + 0.11, 0);
+      roofGroup.add(ridgeMesh);
+    } else {
+      const ridgeLen = Math.max(0.5, rd - Math.min(rw * 0.45, rd * 0.25) * 2);
+      const ridgeGeo = new THREE.BoxGeometry(0.35, 0.22, ridgeLen + 0.3);
+      const ridgeMesh = new THREE.Mesh(ridgeGeo, this.matRoofTerracottaDark);
+      ridgeMesh.position.set(0, roofHeight + 0.11, 0);
+      roofGroup.add(ridgeMesh);
+    }
+
+    return roofGroup;
+  }
+
+  /**
+   * Helper: Longitudinal Pitched Roof (Gabled)
+   */
+  createGabledRoof(w, d, roofHeight = 2.2, overhang = 0.6) {
+    const roofGroup = new THREE.Group();
+    const rw = w + overhang * 2;
+    const rd = d + overhang * 2;
+
+    const shape = new THREE.Shape();
+    shape.moveTo(-rd / 2, 0);
+    shape.lineTo(0, roofHeight);
+    shape.lineTo(rd / 2, 0);
+    shape.closePath();
+
+    const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+      depth: rw,
+      bevelEnabled: false
+    });
+    const roofMesh = new THREE.Mesh(extrudeGeo, this.matRoofTerracotta);
+    roofMesh.rotation.y = Math.PI / 2;
+    roofMesh.position.set(-rw / 2, 0, 0);
+    roofGroup.add(roofMesh);
+
+    // Ridge cap
+    const ridgeGeo = new THREE.BoxGeometry(rw + 0.2, 0.2, 0.4);
+    const ridge = new THREE.Mesh(ridgeGeo, this.matRoofTerracottaDark);
+    ridge.position.set(0, roofHeight + 0.1, 0);
+    roofGroup.add(ridge);
+
+    return roofGroup;
+  }
+
+  addFloorDivisions(parent, w, d, height, floors) {
+    const floorH = height / floors;
+    for (let f = 1; f < floors; f++) {
+      const corniceGeo = new THREE.BoxGeometry(w + 0.4, 0.2, d + 0.4);
+      const cornice = new THREE.Mesh(corniceGeo, this.matFrame);
+      cornice.position.y = f * floorH;
+      parent.add(cornice);
+    }
+  }
+
+  addWindowArrays(parent, w, d, height, floors, glassMat = this.matGlass) {
+    const floorH = height / floors;
+    const windowH = floorH * 0.48;
+    const windowW = 1.8;
+    const windowGap = 3.2;
+
+    // Front & Back Facades
+    const countX = Math.max(2, Math.floor(w / windowGap) - 1);
+    const startX = -((countX - 1) * windowGap) / 2;
+
+    for (let f = 0; f < floors; f++) {
+      const yPos = f * floorH + floorH * 0.55;
+
+      for (let i = 0; i < countX; i++) {
+        const xPos = startX + i * windowGap;
+
+        // Front window
+        const winFrontGeo = new THREE.BoxGeometry(windowW, windowH, 0.1);
+        const winFront = new THREE.Mesh(winFrontGeo, glassMat);
+        winFront.position.set(xPos, yPos, d / 2 + 0.05);
+        parent.add(winFront);
+
+        // Frame border
+        const frameFrontGeo = new THREE.BoxGeometry(windowW + 0.2, windowH + 0.2, 0.06);
+        const frameFront = new THREE.Mesh(frameFrontGeo, this.matFrame);
+        frameFront.position.set(xPos, yPos, d / 2 + 0.02);
+        parent.add(frameFront);
+
+        // Back window
+        const winBack = winFront.clone();
+        winBack.position.set(xPos, yPos, -d / 2 - 0.05);
+        parent.add(winBack);
+      }
+    }
+
+    // Side Facades
+    const countZ = Math.max(1, Math.floor(d / windowGap) - 1);
+    const startZ = -((countZ - 1) * windowGap) / 2;
+
+    for (let f = 0; f < floors; f++) {
+      const yPos = f * floorH + floorH * 0.55;
+
+      for (let j = 0; j < countZ; j++) {
+        const zPos = startZ + j * windowGap;
+
+        // Right window
+        const winRightGeo = new THREE.BoxGeometry(0.1, windowH, windowW);
+        const winRight = new THREE.Mesh(winRightGeo, glassMat);
+        winRight.position.set(w / 2 + 0.05, yPos, zPos);
+        parent.add(winRight);
+
+        // Left window
+        const winLeft = winRight.clone();
+        winLeft.position.set(-w / 2 - 0.05, yPos, zPos);
+        parent.add(winLeft);
+      }
+    }
+  }
+
+  addEntrancePortico(parent, w, d, height) {
+    const porticoW = Math.min(10, w * 0.4);
+    const porticoD = 3.6;
+    const porticoH = 3.8;
+
+    // Canopy Roof (Terracotta or frame)
+    const canopyGeo = new THREE.BoxGeometry(porticoW, 0.35, porticoD);
+    const canopy = new THREE.Mesh(canopyGeo, this.matRoofTerracotta);
+    canopy.position.set(0, porticoH, d / 2 + porticoD / 2);
+    parent.add(canopy);
+
+    // Pillars
+    const pillarGeo = new THREE.CylinderGeometry(0.22, 0.22, porticoH, 12);
+    const pillarL = new THREE.Mesh(pillarGeo, this.matWallWarm);
+    pillarL.position.set(-porticoW / 2 + 0.5, porticoH / 2, d / 2 + porticoD - 0.4);
+    parent.add(pillarL);
+
+    const pillarR = pillarL.clone();
+    pillarR.position.x = porticoW / 2 - 0.5;
+    parent.add(pillarR);
+
+    // Glass Double Doors
+    const doorGeo = new THREE.BoxGeometry(porticoW * 0.6, 2.8, 0.15);
+    const door = new THREE.Mesh(doorGeo, this.matGlassBlue);
+    door.position.set(0, 1.4, d / 2 + 0.05);
+    parent.add(door);
+
+    // Steps
+    const stepsGeo = new THREE.BoxGeometry(porticoW + 1.2, 0.35, porticoD + 0.5);
+    const steps = new THREE.Mesh(stepsGeo, this.matPlinth);
+    steps.position.set(0, 0.175, d / 2 + porticoD / 2);
+    parent.add(steps);
+  }
+
+  // =========================================================================
+  // 1. GIRLS HOSTEL (True U-Shaped Courtyard Complex with Terracotta Roofs)
+  // =========================================================================
+  buildGirlsHostelQuad(group, w, d, height, floors, config) {
+    const wingThick = 14;
+    const northWingW = w;
+    const sideWingD = d - wingThick;
+
+    group.add(this.createPlinth(w, d));
+
+    // North Main Spine Wing
+    const nWingGeo = new THREE.BoxGeometry(northWingW, height, wingThick);
+    const nWing = new THREE.Mesh(nWingGeo, this.matWall);
+    nWing.position.set(0, height / 2, -d / 2 + wingThick / 2);
+    group.add(nWing);
+
+    // Sloped Terracotta Roof on North Wing
+    const nRoof = this.createTerracottaHippedRoof(northWingW, wingThick, 2.6);
+    nRoof.position.set(0, height, -d / 2 + wingThick / 2);
+    group.add(nRoof);
+
+    // West Wing Extending South
+    const wWingGeo = new THREE.BoxGeometry(wingThick, height, sideWingD);
+    const wWing = new THREE.Mesh(wWingGeo, this.matWall);
+    wWing.position.set(-w / 2 + wingThick / 2, height / 2, wingThick / 2);
+    group.add(wWing);
+
+    const wRoof = this.createTerracottaHippedRoof(wingThick, sideWingD, 2.4);
+    wRoof.position.set(-w / 2 + wingThick / 2, height, wingThick / 2);
+    group.add(wRoof);
+
+    // East Wing Extending South
+    const eWingGeo = new THREE.BoxGeometry(wingThick, height, sideWingD);
+    const eWing = new THREE.Mesh(eWingGeo, this.matWall);
+    eWing.position.set(w / 2 - wingThick / 2, height / 2, wingThick / 2);
+    group.add(eWing);
+
+    const eRoof = this.createTerracottaHippedRoof(wingThick, sideWingD, 2.4);
+    eRoof.position.set(w / 2 - wingThick / 2, height, wingThick / 2);
+    group.add(eRoof);
+
+    // Courtyard Inner Landscaped Lawn & Garden Path
+    const courtW = w - wingThick * 2 - 1;
+    const courtD = sideWingD - 1;
+    const lawnGeo = new THREE.BoxGeometry(courtW, 0.15, courtD);
+    const lawn = new THREE.Mesh(lawnGeo, new THREE.MeshStandardMaterial({
+      color: 0x388e3c,
+      roughness: 0.9
+    }));
+    lawn.position.set(0, 0.08, wingThick / 2);
+    group.add(lawn);
+
+    // Courtyard Central Paved Walkway
+    const pathGeo = new THREE.BoxGeometry(4.5, 0.18, courtD);
+    const path = new THREE.Mesh(pathGeo, this.matConcrete);
+    path.position.set(0, 0.09, wingThick / 2);
+    group.add(path);
+
+    // Windows on all wings
+    this.addFloorDivisions(nWing, northWingW, wingThick, height, floors);
+    this.addWindowArrays(nWing, northWingW, wingThick, height, floors);
+    this.addWindowArrays(wWing, wingThick, sideWingD, height, floors);
+    this.addWindowArrays(eWing, wingThick, sideWingD, height, floors);
+
+    // Entrance Gate Portico on East Wing
+    const gateW = 8;
+    const gateGeo = new THREE.BoxGeometry(gateW, 3.8, 3.2);
+    const gate = new THREE.Mesh(gateGeo, this.matWallWarm);
+    gate.position.set(0, 1.9, d / 2 - 2);
+    group.add(gate);
+  }
+
+  // =========================================================================
+  // 2. RN SHETTY POLYTECHNIC (Elongated Angled Courtyard Quadrangle)
+  // =========================================================================
+  buildPolytechnicQuadrangle(group, w, d, height, floors, config) {
+    const wingThick = 13;
+    const longWingLen = d;
+    const courtW = w - wingThick * 2;
+    const courtD = d - wingThick * 2;
+
+    group.add(this.createPlinth(w, d));
+
+    // West Long Wing
+    const westWingGeo = new THREE.BoxGeometry(wingThick, height, longWingLen);
+    const westWing = new THREE.Mesh(westWingGeo, this.matWall);
+    westWing.position.set(-w / 2 + wingThick / 2, height / 2, 0);
+    group.add(westWing);
+
+    const westRoof = this.createTerracottaHippedRoof(wingThick, longWingLen, 2.6);
+    westRoof.position.set(-w / 2 + wingThick / 2, height, 0);
+    group.add(westRoof);
+
+    // East Long Wing
+    const eastWingGeo = new THREE.BoxGeometry(wingThick, height, longWingLen);
+    const eastWing = new THREE.Mesh(eastWingGeo, this.matWall);
+    eastWing.position.set(w / 2 - wingThick / 2, height / 2, 0);
+    group.add(eastWing);
+
+    const eastRoof = this.createTerracottaHippedRoof(wingThick, longWingLen, 2.6);
+    eastRoof.position.set(w / 2 - wingThick / 2, height, 0);
+    group.add(eastRoof);
+
+    // North End Connecting Wing
+    const northEndGeo = new THREE.BoxGeometry(courtW, height, wingThick);
+    const northEnd = new THREE.Mesh(northEndGeo, this.matWall);
+    northEnd.position.set(0, height / 2, -d / 2 + wingThick / 2);
+    group.add(northEnd);
+
+    const northRoof = this.createTerracottaHippedRoof(courtW, wingThick, 2.4);
+    northRoof.position.set(0, height, -d / 2 + wingThick / 2);
+    group.add(northRoof);
+
+    // South End Connecting Wing with Archway
+    const southEndGeo = new THREE.BoxGeometry(courtW, height, wingThick);
+    const southEnd = new THREE.Mesh(southEndGeo, this.matWall);
+    southEnd.position.set(0, height / 2, d / 2 - wingThick / 2);
+    group.add(southEnd);
+
+    const southRoof = this.createTerracottaHippedRoof(courtW, wingThick, 2.4);
+    southRoof.position.set(0, height, d / 2 - wingThick / 2);
+    group.add(southRoof);
+
+    // Inner Landscaped Courtyard
+    const courtLawn = new THREE.Mesh(new THREE.BoxGeometry(courtW, 0.15, courtD), new THREE.MeshStandardMaterial({
+      color: 0x2e7d32,
+      roughness: 0.9
+    }));
+    courtLawn.position.set(0, 0.08, 0);
+    group.add(courtLawn);
+
+    // Inner Walkway
+    const innerPath = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.18, courtD), this.matConcrete);
+    innerPath.position.set(0, 0.09, 0);
+    group.add(innerPath);
+
+    // Repetitive Classroom Window Arrays
+    this.addWindowArrays(westWing, wingThick, longWingLen, height, floors);
+    this.addWindowArrays(eastWing, wingThick, longWingLen, height, floors);
+    this.addFloorDivisions(westWing, wingThick, longWingLen, height, floors);
+    this.addFloorDivisions(eastWing, wingThick, longWingLen, height, floors);
+
+    // Entrance Portico into Courtyard on West Face
+    this.addEntrancePortico(westWing, wingThick, longWingLen * 0.3, height);
+  }
+
+  // =========================================================================
+  // 3. CS BUILDING (Recreated from Reference Photo 4: 4-Storey Balcony Arcade & Penthouse)
+  // =========================================================================
+  buildCSBuilding(group, w, d, height, floors, config) {
+    const totalW = w || 64;
+    const totalD = d || 18;
+    const totalH = 15.5; // 4 storeys (ground + 3 floors)
+    const floorH = totalH / 4; // ~3.88m per floor
+
+    // Foundation Granite Plinth
+    group.add(this.createPlinth(totalW, totalD, 0.6));
+
+    // A. Main Building Solid Shell & Roof
+    const mainBodyGeo = new THREE.BoxGeometry(totalW, totalH, totalD);
+    const mainBody = new THREE.Mesh(mainBodyGeo, this.matCSTexture);
+    mainBody.position.set(0, totalH / 2, 0);
+    group.add(mainBody);
+
+    // Flat Terrace Roof Parapet
+    const parapetH = 1.1;
+    const parapetGeo = new THREE.BoxGeometry(totalW + 0.4, parapetH, totalD + 0.4);
+    const parapet = new THREE.Mesh(parapetGeo, this.matCSTexture);
+    parapet.position.set(0, totalH + parapetH / 2, 0);
+    group.add(parapet);
+
+    // Parapet Dark Coping Stone Slab
+    const copingGeo = new THREE.BoxGeometry(totalW + 0.6, 0.2, totalD + 0.6);
+    const coping = new THREE.Mesh(copingGeo, this.matFrame);
+    coping.position.set(0, totalH + parapetH + 0.1, 0);
+    group.add(coping);
+
+    // B. LEFT & CENTER SECTION: Open Access Balconies & Exposed Column Arcade
+    // Spans from x = -totalW/2 (-32) to x = +7 (width 39m)
+    const arcadeW = 39;
+    const arcadeStartX = -totalW / 2 + arcadeW / 2; // -12.5
+    const balconyDepth = 2.4;
+    const frontZ = totalD / 2;
+
+    // Recessed Classroom Wall behind Balconies
+    const recessGeo = new THREE.BoxGeometry(arcadeW, totalH, balconyDepth + 0.2);
+    const recess = new THREE.Mesh(recessGeo, this.matWallWarm);
+    recess.position.set(arcadeStartX, totalH / 2, frontZ - balconyDepth / 2);
+    group.add(recess);
+
+    // Continuous Horizontal Balcony Cantilever Slabs on Floors 1, 2, 3 and Roof
+    for (let f = 1; f <= 4; f++) {
+      const slabY = f * floorH;
+      const slabGeo = new THREE.BoxGeometry(arcadeW + 0.2, 0.35, balconyDepth + 0.6);
+      const slab = new THREE.Mesh(slabGeo, this.matCSTexture);
+      slab.position.set(arcadeStartX, slabY, frontZ + 0.1);
+      group.add(slab);
+    }
+
+    // Continuous Crisp White Horizontal Balcony Safety Railings on Floors 1, 2, 3
+    for (let f = 1; f <= 3; f++) {
+      const railBaseY = f * floorH + 0.35;
+      const railH = 1.05;
+
+      // Top handrail bar
+      const topRailGeo = new THREE.BoxGeometry(arcadeW, 0.08, 0.08);
+      const topRail = new THREE.Mesh(topRailGeo, this.matCSRailing);
+      topRail.position.set(arcadeStartX, railBaseY + railH, frontZ + balconyDepth / 2 + 0.25);
+      group.add(topRail);
+
+      // Mid horizontal bar
+      const midRail = topRail.clone();
+      midRail.position.y = railBaseY + railH * 0.5;
+      group.add(midRail);
+
+      // Bottom kickplate / curb
+      const kickGeo = new THREE.BoxGeometry(arcadeW, 0.2, 0.1);
+      const kick = new THREE.Mesh(kickGeo, this.matCSTexture);
+      kick.position.set(arcadeStartX, railBaseY + 0.1, frontZ + balconyDepth / 2 + 0.25);
+      group.add(kick);
+    }
+
+    // Grid of Exposed Vertical Concrete Columns (7 Column Bays)
+    const colCount = 8;
+    const colSpacing = arcadeW / (colCount - 1);
+    const colGeo = new THREE.BoxGeometry(0.55, totalH, 0.55);
+    for (let c = 0; c < colCount; c++) {
+      const colX = -totalW / 2 + c * colSpacing;
+      const col = new THREE.Mesh(colGeo, this.matCSTexture);
+      col.position.set(colX, totalH / 2, frontZ + balconyDepth / 2 + 0.2);
+      group.add(col);
+    }
+
+    // Classroom Doors and Windows on Recessed Walls behind Balconies
+    for (let f = 0; f < 4; f++) {
+      const yPos = f * floorH + floorH * 0.5;
+      for (let c = 0; c < colCount - 1; c++) {
+        const bayMidX = -totalW / 2 + (c + 0.5) * colSpacing;
+        // Window
+        const winGeo = new THREE.BoxGeometry(2.4, 1.6, 0.1);
+        const win = new THREE.Mesh(winGeo, this.matGlassBlue);
+        win.position.set(bayMidX, yPos, frontZ - balconyDepth + 0.1);
+        group.add(win);
+      }
+    }
+
+    // C. CENTRAL CIRCULATION SPINE (Elevator & Stair Shaft with Department Signboards)
+    // Spans from x = +7 to x = +15 (width 8m)
+    const spineW = 8;
+    const spineX = 11;
+    const spineFrontZ = frontZ + 0.4;
+
+    const spineGeo = new THREE.BoxGeometry(spineW, totalH + 0.6, totalD + 0.8);
+    const spine = new THREE.Mesh(spineGeo, this.matCSTexture);
+    spine.position.set(spineX, (totalH + 0.6) / 2, 0.2);
+    group.add(spine);
+
+    // Departmental Blue Signboard Plaques on each floor (Matching Photo 4)
+    const deptTitles = [
+      'COMPUTER SCIENCE & BUSINESS SYSTEMS',
+      'COMPUTER SCIENCE & ENGINEERING',
+      'ARTIFICIAL INTELLIGENCE & MACHINE LEARNING',
+      'DEPARTMENT OF CIVIL ENGINEERING'
+    ];
+
+    deptTitles.forEach((title, idx) => {
+      const boardFloor = 3 - idx; // Top to bottom
+      const boardY = boardFloor * floorH + floorH * 0.5;
+
+      const boardGeo = new THREE.BoxGeometry(spineW - 0.8, 1.1, 0.2);
+      const board = new THREE.Mesh(boardGeo, this.matCSSignboard);
+      board.position.set(spineX, boardY, spineFrontZ + 0.3);
+      group.add(board);
+
+      // Gold / white border frame around signboard
+      const frameGeo = new THREE.BoxGeometry(spineW - 0.6, 1.25, 0.1);
+      const frame = new THREE.Mesh(frameGeo, this.matCSRailing);
+      frame.position.set(spineX, boardY, spineFrontZ + 0.22);
+      group.add(frame);
+    });
+
+    // Main Department Entrance Canopy on Ground Floor
+    const canopyW = spineW + 2;
+    const canopyD = 4.2;
+    const canopyGeo = new THREE.BoxGeometry(canopyW, 0.35, canopyD);
+    const canopy = new THREE.Mesh(canopyGeo, this.matCSTexture);
+    canopy.position.set(spineX, 3.8, spineFrontZ + canopyD / 2);
+    group.add(canopy);
+
+    // Canopy Supporting Pillars
+    for (let px of [-canopyW / 2 + 0.5, canopyW / 2 - 0.5]) {
+      const pillarGeo = new THREE.CylinderGeometry(0.25, 0.25, 3.8, 12);
+      const pillar = new THREE.Mesh(pillarGeo, this.matCSTexture);
+      pillar.position.set(spineX + px, 1.9, spineFrontZ + canopyD - 0.5);
+      group.add(pillar);
+    }
+
+    // Glass Double Doors at entrance
+    const doorGeo = new THREE.BoxGeometry(canopyW * 0.65, 2.8, 0.15);
+    const door = new THREE.Mesh(doorGeo, this.matGlassBlue);
+    door.position.set(spineX, 1.4, spineFrontZ + 0.1);
+    group.add(door);
+
+    // D. RIGHT SECTION: Enclosed Classrooms with Projecting Sunshade Chajjas & Penthouse
+    // Spans from x = +15 to x = +totalW/2 (+32) (width 17m)
+    const rightW = 17;
+    const rightStartX = totalW / 2 - rightW / 2; // 23.5
+
+    // Windows with Projecting Concrete Sunshade Hoods (Chajjas) across 4 floors
+    for (let f = 0; f < 4; f++) {
+      const yPos = f * floorH + floorH * 0.55;
+
+      for (let wIdx = 0; wIdx < 3; wIdx++) {
+        const winX = rightStartX - 5.2 + wIdx * 5.2;
+
+        // Window Glass Pair
+        const winGeo = new THREE.BoxGeometry(3.2, 1.7, 0.15);
+        const win = new THREE.Mesh(winGeo, this.matGlassBlue);
+        win.position.set(winX, yPos, frontZ + 0.08);
+        group.add(win);
+
+        // Window Frame
+        const winFrameGeo = new THREE.BoxGeometry(3.4, 1.9, 0.08);
+        const winFrame = new THREE.Mesh(winFrameGeo, this.matFrame);
+        winFrame.position.set(winX, yPos, frontZ + 0.04);
+        group.add(winFrame);
+
+        // Projecting Concrete Sunshade Chajja (Hood) above window
+        const chajjaGeo = new THREE.BoxGeometry(3.6, 0.18, 1.1);
+        const chajja = new THREE.Mesh(chajjaGeo, this.matCSTexture);
+        chajja.position.set(winX, yPos + 0.95, frontZ + 0.55);
+        chajja.rotation.x = 0.08; // Slight forward slope for rain runoff
+        group.add(chajja);
+      }
+    }
+
+    // E. 5th-LEVEL PENTHOUSE TOWER (Elevator Machine Room on Right Roof)
+    const pentW = 11;
+    const pentD = 10;
+    const pentH = 4.2;
+    const pentX = 23;
+    const pentGeo = new THREE.BoxGeometry(pentW, pentH, pentD);
+    const pent = new THREE.Mesh(pentGeo, this.matCSTexture);
+    pent.position.set(pentX, totalH + pentH / 2, 0);
+    group.add(pent);
+
+    // Penthouse Ventilation Louvers
+    const louverGeo = new THREE.BoxGeometry(pentW - 2, 1.6, 0.2);
+    const louver = new THREE.Mesh(louverGeo, this.matFrame);
+    louver.position.set(pentX, totalH + pentH * 0.6, pentD / 2 + 0.1);
+    group.add(louver);
+
+    // F. FRONT RED-AND-WHITE PARKING BARRIER RAILING (Matching Photo 4)
+    const barrierW = totalW + 6;
+    const barrierZ = frontZ + 5.5;
+    const barrierH = 0.95;
+
+    // Horizontal top rail
+    const bRailGeo = new THREE.CylinderGeometry(0.05, 0.05, barrierW, 8);
+    const bRail = new THREE.Mesh(bRailGeo, this.matCSRedRailing);
+    bRail.rotation.z = Math.PI / 2;
+    bRail.position.set(0, barrierH, barrierZ);
+    group.add(bRail);
+
+    // Vertical barrier posts with alternating red and white
+    const postCount = 14;
+    const postGap = barrierW / (postCount - 1);
+    for (let p = 0; p < postCount; p++) {
+      const pX = -barrierW / 2 + p * postGap;
+      const pGeo = new THREE.CylinderGeometry(0.06, 0.06, barrierH, 8);
+      const pMat = p % 2 === 0 ? this.matCSRedRailing : this.matCSRailing;
+      const post = new THREE.Mesh(pGeo, pMat);
+      post.position.set(pX, barrierH / 2, barrierZ);
+      group.add(post);
+    }
+
+    // Foundation Low Shrub Hedge along building base
+    const hedgeGeo = new THREE.BoxGeometry(totalW, 0.8, 0.9);
+    const hedge = new THREE.Mesh(hedgeGeo, new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.9 }));
+    hedge.position.set(0, 0.4, frontZ + 1.2);
+    group.add(hedge);
+  }
+
+  // =========================================================================
+  // 4. MAIN ACADEMIC BLOCK (West Side Complex)
+  // =========================================================================
+  buildAcademicBlock(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWall);
+    body.position.y = height / 2;
+    group.add(body);
+
+    const roof = this.createTerracottaHippedRoof(w, d, 2.8);
+    roof.position.y = height;
+    group.add(roof);
+
+    // Accent Ribbon
+    const ribbonGeo = new THREE.BoxGeometry(w + 0.3, 0.6, d + 0.3);
+    const ribbon = new THREE.Mesh(ribbonGeo, new THREE.MeshStandardMaterial({
+      color: 0x059669,
+      roughness: 0.4
+    }));
+    ribbon.position.y = height - 0.4;
+    group.add(ribbon);
+
+    this.addFloorDivisions(group, w, d, height, floors);
+    this.addWindowArrays(group, w, d, height, floors);
+    this.addEntrancePortico(group, w, d, height);
+  }
+
+  // =========================================================================
+  // 5. SEMINAR HALL & AUDITORIUM (Connected South of Academic Block)
+  // =========================================================================
+  buildSeminarHall(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWallWarm);
+    body.position.y = height / 2;
+    group.add(body);
+
+    // Terracotta Hipped Roof
+    const roof = this.createTerracottaHippedRoof(w, d, 2.6);
+    roof.position.y = height;
+    group.add(roof);
+
+    // Grand Columned Entrance Portico Facing East
+    const porticoW = 14;
+    const porticoD = 4.5;
+    const porticoH = height * 0.75;
+
+    // 4 Columns
+    for (let c = -1.5; c <= 1.5; c += 1) {
+      const colGeo = new THREE.CylinderGeometry(0.35, 0.35, porticoH, 12);
+      const col = new THREE.Mesh(colGeo, this.matWall);
+      col.position.set(w / 2 + porticoD - 0.5, porticoH / 2, c * 3.8);
+      group.add(col);
+    }
+
+    // Portico Roof
+    const pRoofGeo = new THREE.BoxGeometry(porticoD, 0.4, porticoW);
+    const pRoof = new THREE.Mesh(pRoofGeo, this.matRoofTerracotta);
+    pRoof.position.set(w / 2 + porticoD / 2, porticoH, 0);
+    group.add(pRoof);
+
+    // Glass Entry Doors on East Facade
+    const glassDoors = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.2, 8), this.matGlassBlue);
+    glassDoors.position.set(w / 2 + 0.1, 1.6, 0);
+    group.add(glassDoors);
+  }
+
+  // =========================================================================
+  // 6. CAMPUS MANDIR / TEMPLE (Sacred Shrine South of Canteen)
+  // =========================================================================
+  buildCampusTemple(group, w, d, height, config) {
+    // 1. Raised Stone Chabutara (Plinth with Steps)
+    const plinthW = w;
+    const plinthH = 1.2;
+    const plinthGeo = new THREE.BoxGeometry(plinthW, plinthH, plinthW);
+    const plinth = new THREE.Mesh(plinthGeo, this.matPlinth);
+    plinth.position.y = plinthH / 2;
+    group.add(plinth);
+
+    // Steps on 4 cardinal directions
+    for (let r = 0; r < 4; r++) {
+      const stepGeo = new THREE.BoxGeometry(4.5, plinthH, 1.8);
+      const step = new THREE.Mesh(stepGeo, this.matPlinth);
+      step.rotation.y = (r * Math.PI) / 2;
+      step.position.set(0, plinthH / 2, plinthW / 2 + 0.9);
+      step.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), (r * Math.PI) / 2);
+      group.add(step);
+    }
+
+    // 2. Open Pillared Mandapa
+    const mandapaW = plinthW * 0.75;
+    const pillarH = 3.6;
+    const colRadius = 0.22;
+
+    // Corner and side pillars
+    for (let x of [-mandapaW / 2 + 0.5, 0, mandapaW / 2 - 0.5]) {
+      for (let z of [-mandapaW / 2 + 0.5, 0, mandapaW / 2 - 0.5]) {
+        if (x === 0 && z === 0) continue; // Keep center open
+        const colGeo = new THREE.CylinderGeometry(colRadius * 0.85, colRadius, pillarH, 12);
+        const col = new THREE.Mesh(colGeo, this.matTempleStone);
+        col.position.set(x, plinthH + pillarH / 2, z);
+        group.add(col);
+      }
+    }
+
+    // Mandapa Ceiling Beam / Entablature
+    const beamGeo = new THREE.BoxGeometry(mandapaW + 0.4, 0.4, mandapaW + 0.4);
+    const beam = new THREE.Mesh(beamGeo, this.matTempleStone);
+    beam.position.y = plinthH + pillarH + 0.2;
+    group.add(beam);
+
+    // 3. Central Sanctum (Garbhagriha) Wall Structure
+    const sanctumW = mandapaW * 0.55;
+    const sanctumH = 3.8;
+    const sanctumGeo = new THREE.BoxGeometry(sanctumW, sanctumH, sanctumW);
+    const sanctum = new THREE.Mesh(sanctumGeo, this.matWallWarm);
+    sanctum.position.set(0, plinthH + sanctumH / 2, 0);
+    group.add(sanctum);
+
+    // 4. Stepped Pyramidal Shikhara Tower (Traditional South Indian Vimana)
+    const tiers = 5;
+    const startY = plinthH + pillarH + 0.4;
+    for (let t = 0; t < tiers; t++) {
+      const tierW = (mandapaW * 0.75) * (1 - t * 0.16);
+      const tierH = 0.65;
+      const tierGeo = new THREE.BoxGeometry(tierW, tierH, tierW);
+      const tierMesh = new THREE.Mesh(tierGeo, t % 2 === 0 ? this.matRoofTerracotta : this.matTempleStone);
+      tierMesh.position.y = startY + t * tierH + tierH / 2;
+      group.add(tierMesh);
+    }
+
+    // 5. Crown: Amalaka Disc & Golden Kalasha Pinnacle
+    const topY = startY + tiers * 0.65;
+    
+    // Amalaka (Ribbed cushion stone)
+    const amalakaGeo = new THREE.CylinderGeometry(1.0, 1.2, 0.45, 16);
+    const amalaka = new THREE.Mesh(amalakaGeo, this.matTempleStone);
+    amalaka.position.y = topY + 0.225;
+    group.add(amalaka);
+
+    // Kalasha (Sacred Golden Spire)
+    const kalashaGeo = new THREE.ConeGeometry(0.4, 1.4, 16);
+    const kalasha = new THREE.Mesh(kalashaGeo, this.matTempleGold);
+    kalasha.position.y = topY + 0.45 + 0.7;
+    group.add(kalasha);
+
+    const kalashaBall = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 12), this.matTempleGold);
+    kalashaBall.position.y = topY + 0.65;
+    group.add(kalashaBall);
+
+    // 6. Pradakshina Stone Pavers Ring around the Temple
+    const paveRingGeo = new THREE.RingGeometry(plinthW / 2 + 1.2, plinthW / 2 + 3.8, 32);
+    const paveRing = new THREE.Mesh(paveRingGeo, this.matConcrete);
+    paveRing.rotation.x = -Math.PI / 2;
+    paveRing.position.y = 0.05;
+    group.add(paveRing);
+  }
+
+  // =========================================================================
+  // 7. CANTEEN COMPLEX (Dining Pavilion with Northern Kitchen Annex)
+  // =========================================================================
+  buildCanteenComplex(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d));
+
+    // South Main Dining Hall (Terracotta Roof)
+    const diningD = d * 0.58;
+    const diningGeo = new THREE.BoxGeometry(w, height, diningD);
+    const dining = new THREE.Mesh(diningGeo, this.matWall);
+    dining.position.set(0, height / 2, diningD / 2);
+    group.add(dining);
+
+    const diningRoof = this.createTerracottaHippedRoof(w, diningD, 2.2);
+    diningRoof.position.set(0, height, diningD / 2);
+    group.add(diningRoof);
+
+    // North Kitchen & Storage Annex (White Flat Roof with Exhaust Vents)
+    const kitchenD = d * 0.42;
+    const kitchenH = height * 0.8;
+    const kitchenGeo = new THREE.BoxGeometry(w * 0.9, kitchenH, kitchenD);
+    const kitchen = new THREE.Mesh(kitchenGeo, this.matWallWarm);
+    kitchen.position.set(0, kitchenH / 2, -kitchenD / 2);
+    group.add(kitchen);
+
+    // Kitchen White Parapet Roof
+    const kRoofGeo = new THREE.BoxGeometry(w * 0.9 + 0.2, 0.3, kitchenD + 0.2);
+    const kRoof = new THREE.Mesh(kRoofGeo, this.matRoofWhite);
+    kRoof.position.set(0, kitchenH + 0.15, -kitchenD / 2);
+    group.add(kRoof);
+
+    // Glass French Doors & Windows
+    const glassGeo = new THREE.BoxGeometry(w * 0.75, height * 0.65, 0.15);
+    const glass = new THREE.Mesh(glassGeo, this.matGlassBlue);
+    glass.position.set(0, height * 0.4, diningD + 0.05);
+    group.add(glass);
+
+    // Shaded Outdoor Cafe Patio with 3 Umbrellas
+    const patioD = 5.5;
+    const patio = new THREE.Mesh(new THREE.BoxGeometry(w + 2, 0.18, patioD), this.matConcrete);
+    patio.position.set(0, 0.09, diningD + patioD / 2);
+    group.add(patio);
+
+    for (let u = -1; u <= 1; u++) {
+      const poleGeo = new THREE.CylinderGeometry(0.06, 0.06, 2.4, 8);
+      const pole = new THREE.Mesh(poleGeo, this.matMetal);
+      pole.position.set(u * (w / 3.2), 1.2, diningD + patioD / 2);
+      group.add(pole);
+
+      const umbrellaGeo = new THREE.ConeGeometry(1.6, 0.8, 8);
+      const umbrella = new THREE.Mesh(umbrellaGeo, new THREE.MeshStandardMaterial({
+        color: u === 0 ? 0xf59e0b : 0x10b981,
+        roughness: 0.6
+      }));
+      umbrella.position.set(u * (w / 3.2), 2.3, diningD + patioD / 2);
+      group.add(umbrella);
+
+      const tableGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.7, 12);
+      const table = new THREE.Mesh(tableGeo, this.matWallWarm);
+      table.position.set(u * (w / 3.2), 0.35, diningD + patioD / 2);
+      group.add(table);
+    }
+  }
+
+  // =========================================================================
+  // 8. ADMINISTRATIVE OFFICE BLOCK
+  // =========================================================================
+  buildOfficeBlock(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWall);
+    body.position.y = height / 2;
+    group.add(body);
+
+    const roof = this.createTerracottaHippedRoof(w, d, 2.6);
+    roof.position.y = height;
+    group.add(roof);
+
+    // Grand Covered Entrance Porch with Balekundri Banner
+    const porticoW = 12;
+    const porticoD = 4;
+    const porticoH = 4;
+
+    const colGeo = new THREE.CylinderGeometry(0.3, 0.3, porticoH, 12);
+    for (let p of [-porticoW / 2 + 0.6, porticoW / 2 - 0.6]) {
+      const col = new THREE.Mesh(colGeo, this.matWallWarm);
+      col.position.set(p, porticoH / 2, -d / 2 - porticoD + 0.6);
+      group.add(col);
+    }
+
+    const pRoofGeo = new THREE.BoxGeometry(porticoW, 0.35, porticoD);
+    const pRoof = new THREE.Mesh(pRoofGeo, this.matRoofTerracotta);
+    pRoof.position.set(0, porticoH, -d / 2 - porticoD / 2);
+    group.add(pRoof);
+
+    this.addFloorDivisions(group, w, d, height, floors);
+    this.addWindowArrays(group, w, d, height, floors);
+  }
+
+  // =========================================================================
+  // 9. RESIDENTIAL BLOCK (Side Residence)
+  // =========================================================================
+  buildResidentialBlock(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWall);
+    body.position.y = height / 2;
+    group.add(body);
+
+    const roof = this.createTerracottaHippedRoof(w, d, 2.4);
+    roof.position.y = height;
+    group.add(roof);
+
+    this.addFloorDivisions(group, w, d, height, floors);
+    this.addWindowArrays(group, w, d, height, floors);
+  }
+
+  // =========================================================================
+  // 10. STEAMH BUILDING (Stepped Multi-Wing Laboratories)
+  // =========================================================================
+  buildSteamhBlock(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d));
+
+    // Central Main Block
+    const centerW = w * 0.55;
+    const centerBodyGeo = new THREE.BoxGeometry(centerW, height, d);
+    const centerBody = new THREE.Mesh(centerBodyGeo, this.matWall);
+    centerBody.position.set(0, height / 2, 0);
+    group.add(centerBody);
+
+    const centerRoof = this.createTerracottaHippedRoof(centerW, d, 2.4);
+    centerRoof.position.set(0, height, 0);
+    group.add(centerRoof);
+
+    // West Annex
+    const annexW = (w - centerW) / 2;
+    const annexH = height * 0.75;
+    const westAnnexGeo = new THREE.BoxGeometry(annexW, annexH, d * 0.85);
+    const westAnnex = new THREE.Mesh(westAnnexGeo, this.matWallWarm);
+    westAnnex.position.set(-centerW / 2 - annexW / 2, annexH / 2, 0);
+    group.add(westAnnex);
+
+    const westAnnexRoof = this.createTerracottaHippedRoof(annexW, d * 0.85, 2.0);
+    westAnnexRoof.position.set(-centerW / 2 - annexW / 2, annexH, 0);
+    group.add(westAnnexRoof);
+
+    // East Annex
+    const eastAnnex = westAnnex.clone();
+    eastAnnex.position.x = centerW / 2 + annexW / 2;
+    group.add(eastAnnex);
+
+    const eastAnnexRoof = westAnnexRoof.clone();
+    eastAnnexRoof.position.x = centerW / 2 + annexW / 2;
+    group.add(eastAnnexRoof);
+
+    this.addFloorDivisions(centerBody, centerW, d, height, floors);
+    this.addWindowArrays(centerBody, centerW, d, height, floors);
+    this.addEntrancePortico(group, centerW, d, height);
+  }
+
+  // =========================================================================
+  // 11. SPORTS PAVILION (Pavellian facing Ground)
+  // =========================================================================
+  buildSportsPavilion(group, w, d, height, config) {
+    // Stepped Grandstand Bleachers Facing North
+    const stepsCount = 6;
+    const stepDepth = d / stepsCount;
+    const stepHeight = (height * 0.7) / stepsCount;
+
+    for (let s = 0; s < stepsCount; s++) {
+      const stepGeo = new THREE.BoxGeometry(w, stepHeight * (s + 1), stepDepth);
+      const step = new THREE.Mesh(stepGeo, this.matConcrete);
+      step.position.set(0, (stepHeight * (s + 1)) / 2, d / 2 - s * stepDepth - stepDepth / 2);
+      group.add(step);
+    }
+
+    // Rear Facilities Block (South)
+    const rearD = 4;
+    const rearGeo = new THREE.BoxGeometry(w, height, rearD);
+    const rear = new THREE.Mesh(rearGeo, this.matWall);
+    rear.position.set(0, height / 2, -d / 2 - rearD / 2);
+    group.add(rear);
+
+    // Red Terracotta Canopy Roof Cantilevered over Bleachers
+    const canopyW = w + 2;
+    const canopyD = d + 3;
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(canopyW, 0.35, canopyD), this.matRoofTerracotta);
+    canopy.position.set(0, height + 1.2, 0);
+    canopy.rotation.x = -0.06; // Angled forward toward ground
+    group.add(canopy);
+
+    // Supporting Steel Trusses
+    for (let p of [-w / 2 + 1, 0, w / 2 - 1]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, height + 1.4, 8), this.matMetal);
+      col.position.set(p, (height + 1.4) / 2, -d / 2);
+      group.add(col);
+    }
+  }
+
+  // =========================================================================
+  // 12. CENTRAL SPORTS GROUND
+  // =========================================================================
+  buildSportsField(group, w, d, config) {
+    // Tartan Athletic Track Border
+    const trackGeo = new THREE.BoxGeometry(w + 12, 0.08, d + 12);
+    const trackMat = new THREE.MeshStandardMaterial({
+      color: 0xc2410c, // Red clay tartan
+      roughness: 0.95
+    });
+    const track = new THREE.Mesh(trackGeo, trackMat);
+    track.position.y = 0.04;
+    group.add(track);
+
+    // Lush Green Athletic Turf with Rounded Corners
+    const grassGeo = new THREE.BoxGeometry(w, 0.12, d);
+    const grassMat = new THREE.MeshStandardMaterial({
+      color: 0x16a34a, // Fresh emerald green
+      roughness: 0.85
+    });
+    const grass = new THREE.Mesh(grassGeo, grassMat);
+    grass.position.y = 0.07;
+    group.add(grass);
+
+    // Cricket Pitch
+    const pitchGeo = new THREE.BoxGeometry(4.2, 0.14, 22);
+    const pitchMat = new THREE.MeshStandardMaterial({
+      color: 0xd6c29b,
+      roughness: 0.95
+    });
+    const pitch = new THREE.Mesh(pitchGeo, pitchMat);
+    pitch.position.y = 0.08;
+    group.add(pitch);
+
+    // Soccer Goalposts on ends
+    for (let side of [-1, 1]) {
+      const goalPostH = 3.2;
+      const goalPostW = 7.2;
+      const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+
+      const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, goalPostW, 8), postMat);
+      crossbar.rotation.z = Math.PI / 2;
+      crossbar.position.set(0, goalPostH, side * (d / 2 - 2));
+      group.add(crossbar);
+
+      const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, goalPostH, 8), postMat);
+      postL.position.set(-goalPostW / 2, goalPostH / 2, side * (d / 2 - 2));
+      group.add(postL);
+
+      const postR = postL.clone();
+      postR.position.x = goalPostW / 2;
+      group.add(postR);
+    }
+
+    // 4 Tall Stadium Floodlight Masts
+    for (let cx of [-w / 2 - 4, w / 2 + 4]) {
+      for (let cz of [-d / 2 - 4, d / 2 + 4]) {
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.45, 18, 8), this.matMetal);
+        mast.position.set(cx, 9, cz);
+        group.add(mast);
+
+        const bankGeo = new THREE.BoxGeometry(3.2, 1.4, 0.4);
+        const bank = new THREE.Mesh(bankGeo, this.matFrame);
+        bank.position.set(cx, 18, cz);
+        bank.lookAt(0, 5, 0);
+        group.add(bank);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 13. MAIN ENTRANCE GATE & PARKING PLAZA (N. Shetty Polytechnic Road)
+  // =========================================================================
+  buildMainEntrancePlaza(group, w, d, height, config) {
+    // Paved Parking Plaza Forecourt
+    const parkingGeo = new THREE.BoxGeometry(w, 0.1, d);
+    const parking = new THREE.Mesh(parkingGeo, this.matAsphalt);
+    parking.position.set(0, 0.05, 0);
+    group.add(parking);
+
+    // White Demarcated Parking Bays
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (let p = -w / 2 + 4; p <= w / 2 - 4; p += 4.5) {
+      const bayLine = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.12, 6.0), lineMat);
+      bayLine.position.set(p, 0.06, 0);
+      group.add(bayLine);
+    }
+
+    // Grand Entrance Gate on Road Boundary (South edge)
+    const gateW = 20;
+    const gateH = 7.5;
+    const gateZ = d / 2;
+
+    // Monumental Pillars
+    const pLeft = new THREE.Mesh(new THREE.BoxGeometry(2.4, gateH, 2.4), this.matWallWarm);
+    pLeft.position.set(-gateW / 2, gateH / 2, gateZ);
+    group.add(pLeft);
+
+    const pRight = pLeft.clone();
+    pRight.position.x = gateW / 2;
+    group.add(pRight);
+
+    // Overhead Arch Beam with SGBIT Gold Emblem
+    const archBeam = new THREE.Mesh(new THREE.BoxGeometry(gateW + 2.4, 1.6, 2.0), this.matWall);
+    archBeam.position.set(0, gateH + 0.8, gateZ);
+    group.add(archBeam);
+
+    const emblemPlate = new THREE.Mesh(new THREE.BoxGeometry(10, 0.8, 0.2), new THREE.MeshStandardMaterial({
+      color: 0x1e3a8a,
+      roughness: 0.3
+    }));
+    emblemPlate.position.set(0, gateH + 0.8, gateZ + 1.1);
+    group.add(emblemPlate);
+
+    // Security Guard Booth
+    const booth = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 3.6), this.matWall);
+    booth.position.set(gateW / 2 + 4, 1.6, gateZ);
+    group.add(booth);
+
+    const boothRoof = this.createTerracottaHippedRoof(4.2, 3.6, 1.6);
+    boothRoof.position.set(gateW / 2 + 4, 3.2, gateZ);
+    group.add(boothRoof);
+  }
+
+  // =========================================================================
+  // 14. NORTHEAST COMPLEX (Polytechnic North Workshops)
+  // =========================================================================
+  buildNortheastComplex(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWall);
+    body.position.y = height / 2;
+    group.add(body);
+
+    const roof = this.createTerracottaHippedRoof(w, d, 2.4);
+    roof.position.y = height;
+    group.add(roof);
+
+    this.addFloorDivisions(group, w, d, height, floors);
+    this.addWindowArrays(group, w, d, height, floors);
+    this.addEntrancePortico(group, w, d, height);
+  }
+
+  // =========================================================================
+  // 15. BOGALE (Southeast Corner Building)
+  // =========================================================================
+  buildBogaleBlock(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWall);
+    body.position.y = height / 2;
+    group.add(body);
+
+    const roof = this.createTerracottaHippedRoof(w, d, 2.2);
+    roof.position.y = height;
+    group.add(roof);
+
+    this.addWindowArrays(group, w, d, height, floors);
+  }
+
+  // =========================================================================
+  // 16. SIMPLE PAVILION (Southwest Pavilion)
+  // =========================================================================
+  buildSimplePavilion(group, w, d, height, config) {
+    group.add(this.createPlinth(w, d));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWallWarm);
+    body.position.y = height / 2;
+    group.add(body);
+
+    const roofGeo = new THREE.BoxGeometry(w + 0.6, 0.4, d + 0.6);
+    const roof = new THREE.Mesh(roofGeo, this.matRoofWhite);
+    roof.position.y = height + 0.2;
+    group.add(roof);
+  }
+
+  buildStandardWing(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWall);
+    body.position.y = height / 2;
+    group.add(body);
+
+    const roof = this.createTerracottaHippedRoof(w, d, 2.4);
+    roof.position.y = height;
+    group.add(roof);
+
+    this.addFloorDivisions(group, w, d, height, floors);
+    this.addWindowArrays(group, w, d, height, floors);
+    this.addEntrancePortico(group, w, d, height);
+  }
+}

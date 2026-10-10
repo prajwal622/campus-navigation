@@ -1,0 +1,560 @@
+import * as THREE from 'three';
+import { WALKWAY_NODES_3D, WALKWAY_EDGES_3D } from '../data/campus3DData.js';
+
+export class EnvironmentBuilder {
+  constructor() {
+    this.initMaterials();
+  }
+
+  initMaterials() {
+    // Lush Campus Lawn Grass
+    this.matGrass = new THREE.MeshStandardMaterial({
+      color: 0x2e7d32, // Lush natural green lawn
+      roughness: 0.9,
+      metalness: 0.05
+    });
+
+    this.matGrassLight = new THREE.MeshStandardMaterial({
+      color: 0x388e3c,
+      roughness: 0.9,
+      metalness: 0.05
+    });
+
+    // Paved Pedestrian Walkway Pavers
+    this.matWalkway = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0, // Clean light stone pavers
+      roughness: 0.75,
+      metalness: 0.1
+    });
+
+    this.matWalkwayBorder = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8, // Concrete curb stone
+      roughness: 0.8,
+      metalness: 0.1
+    });
+
+    // Asphalt Campus Roads
+    this.matRoad = new THREE.MeshStandardMaterial({
+      color: 0x1e293b, // Dark fresh asphalt
+      roughness: 0.88,
+      metalness: 0.15
+    });
+
+    // Road Paint
+    this.matRoadLineWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    this.matRoadLineYellow = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+    // Tree Trunks & Foliage
+    this.matTrunk = new THREE.MeshStandardMaterial({
+      color: 0x5c3d2e, // Natural woody brown
+      roughness: 0.9,
+      metalness: 0.05
+    });
+
+    this.foliageColors = [
+      0x15803d, // Forest green
+      0x16a34a, // Vibrant leafy
+      0x14532d, // Deep emerald
+      0x4ade80  // Fresh spring green
+    ];
+
+    this.matStreetlightPole = new THREE.MeshStandardMaterial({
+      color: 0x475569,
+      roughness: 0.4,
+      metalness: 0.8
+    });
+
+    this.matStreetlightBulb = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xfef08a,
+      emissiveIntensity: 0.7,
+      roughness: 0.2
+    });
+
+    this.matBenchWood = new THREE.MeshStandardMaterial({
+      color: 0x854d0e,
+      roughness: 0.7
+    });
+
+    this.matConcrete = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      roughness: 0.85,
+      metalness: 0.1
+    });
+
+    this.matCarColors = [0xef4444, 0x3b82f6, 0xffffff, 0x1e293b, 0x64748b, 0x10b981];
+  }
+
+  /**
+   * Builds the entire landscape: ground, roads, walkways, trees, lighting, and props
+   */
+  buildEnvironment(scene) {
+    const envGroup = new THREE.Group();
+    envGroup.name = 'campus_environment';
+
+    // 1. Terrain Base
+    this.buildTerrain(envGroup);
+
+    // 2. Asphalt Perimeter Roadways (N. Shetty Poly Road & Snehatthi Marg)
+    this.buildRoads(envGroup);
+
+    // 3. Paved Walkway Network
+    this.buildWalkwayNetwork(envGroup);
+
+    // 4. Landscaping & Trees
+    this.buildVegetation(envGroup);
+
+    // 5. Street Furniture, Benches & Streetlights
+    this.buildStreetFurniture(envGroup);
+
+    // 6. Parked Vehicles in South Parking Plaza
+    this.buildVehicles(envGroup);
+
+    // 7. 3D Architectural Road Signs
+    this.buildRoadSignage(envGroup);
+
+    // Enable shadows
+    envGroup.traverse((child) => {
+      if (child.isMesh) {
+        child.receiveShadow = true;
+        if (child.geometry && child.geometry.type !== 'PlaneGeometry' && !child.name.includes('ground_plane')) {
+          child.castShadow = true;
+        }
+      }
+    });
+
+    scene.add(envGroup);
+    return envGroup;
+  }
+
+  /**
+   * 1. Ground Terrain Base
+   */
+  buildTerrain(group) {
+    // Vast outer ground plane
+    const outerPlaneGeo = new THREE.PlaneGeometry(380, 340);
+    const outerPlane = new THREE.Mesh(outerPlaneGeo, this.matGrass);
+    outerPlane.rotation.x = -Math.PI / 2;
+    outerPlane.position.y = -0.05;
+    outerPlane.name = 'ground_plane';
+    group.add(outerPlane);
+
+    // Campus Main Baseboard Platform
+    const campusBaseGeo = new THREE.BoxGeometry(290, 0.3, 250);
+    const campusBase = new THREE.Mesh(campusBaseGeo, this.matGrassLight);
+    campusBase.position.y = -0.15;
+    group.add(campusBase);
+
+    // Perimeter Security Boundary Wall
+    const wallH = 1.6;
+    const wallThick = 0.4;
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 });
+
+    // West Wall
+    const wallW = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallH, 246), wallMat);
+    wallW.position.set(-144, wallH / 2, 0);
+    group.add(wallW);
+
+    // North Wall
+    const wallN = new THREE.Mesh(new THREE.BoxGeometry(286, wallH, wallThick), wallMat);
+    wallN.position.set(0, wallH / 2, -124);
+    group.add(wallN);
+  }
+
+  /**
+   * 2. Campus Roads & Thoroughfares (Based on Updated Map)
+   */
+  buildRoads(group) {
+    // A. N. Shetty Polytechnic Road (South Perimeter Road)
+    const southRoadW = 280;
+    const southRoadD = 14;
+    const southRoad = new THREE.Mesh(new THREE.BoxGeometry(southRoadW, 0.08, southRoadD), this.matRoad);
+    southRoad.position.set(-10, 0.04, 92);
+    group.add(southRoad);
+
+    // Yellow Dashed Center Divider Line
+    const southYellowLine = new THREE.Mesh(new THREE.BoxGeometry(southRoadW - 20, 0.1, 0.3), this.matRoadLineYellow);
+    southYellowLine.position.set(-10, 0.05, 92);
+    group.add(southYellowLine);
+
+    // White Edge Markings
+    const southWhiteLineL = new THREE.Mesh(new THREE.BoxGeometry(southRoadW - 10, 0.1, 0.25), this.matRoadLineWhite);
+    southWhiteLineL.position.set(-10, 0.05, 92 - 6.2);
+    group.add(southWhiteLineL);
+
+    const southWhiteLineR = new THREE.Mesh(new THREE.BoxGeometry(southRoadW - 10, 0.1, 0.25), this.matRoadLineWhite);
+    southWhiteLineR.position.set(-10, 0.05, 92 + 6.2);
+    group.add(southWhiteLineR);
+
+    // Concrete Sidewalk on North Side of Road
+    const southCurb = new THREE.Mesh(new THREE.BoxGeometry(southRoadW, 0.22, 2.2), this.matConcrete);
+    southCurb.position.set(-10, 0.11, 84);
+    group.add(southCurb);
+
+    // B. Snehatthi Marg (East / Northeast Angled Avenue)
+    const eastRoadLen = 220;
+    const eastRoadW = 14;
+    const eastRoad = new THREE.Mesh(new THREE.BoxGeometry(eastRoadW, 0.08, eastRoadLen), this.matRoad);
+    eastRoad.position.set(104, 0.04, -18);
+    eastRoad.rotation.y = -0.56; // Matching campus angle
+    group.add(eastRoad);
+
+    // Snehatthi Marg Yellow Center Line
+    const eastYellowLine = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, eastRoadLen - 20), this.matRoadLineYellow);
+    eastYellowLine.position.set(104, 0.05, -18);
+    eastYellowLine.rotation.y = -0.56;
+    group.add(eastYellowLine);
+
+    // Snehatthi Marg Sidewalk Curbs
+    const eastCurb = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.22, eastRoadLen), this.matConcrete);
+    eastCurb.position.set(96, 0.11, -18);
+    eastCurb.rotation.y = -0.56;
+    group.add(eastCurb);
+  }
+
+  /**
+   * 3. Paved Walkway Network Connecting All Buildings
+   */
+  buildWalkwayNetwork(group) {
+    const nodeMap = new Map();
+    WALKWAY_NODES_3D.forEach(n => nodeMap.set(n.id, n));
+
+    const pathWidth = 3.6;
+    const pathHeight = 0.09;
+
+    WALKWAY_EDGES_3D.forEach(edge => {
+      const u = nodeMap.get(edge.from);
+      const v = nodeMap.get(edge.to);
+      if (!u || !v) return;
+
+      const dx = v.x - u.x;
+      const dz = v.z - u.z;
+      const length = Math.sqrt(dx * dx + dz * dz);
+      if (length < 0.1) return;
+
+      const midX = (u.x + v.x) / 2;
+      const midZ = (u.z + v.z) / 2;
+      const angle = Math.atan2(dx, dz);
+
+      // Paved Segment Box
+      const pathGeo = new THREE.BoxGeometry(pathWidth, pathHeight, length);
+      const pathMesh = new THREE.Mesh(pathGeo, this.matWalkway);
+      pathMesh.position.set(midX, pathHeight / 2 + 0.01, midZ);
+      pathMesh.rotation.y = angle;
+      group.add(pathMesh);
+
+      // Subtle Concrete Border Curbs
+      const curbGeo = new THREE.BoxGeometry(0.25, pathHeight + 0.04, length);
+      const curbL = new THREE.Mesh(curbGeo, this.matWalkwayBorder);
+      curbL.position.set(-pathWidth / 2 - 0.12, (pathHeight + 0.04) / 2, 0);
+      pathMesh.add(curbL);
+
+      const curbR = new THREE.Mesh(curbGeo, this.matWalkwayBorder);
+      curbR.position.set(pathWidth / 2 + 0.12, (pathHeight + 0.04) / 2, 0);
+      pathMesh.add(curbR);
+    });
+
+    // Paved Plaza Junctions (Smooth circular nodes at all walkway crossings)
+    WALKWAY_NODES_3D.forEach(node => {
+      const plazaGeo = new THREE.CylinderGeometry(pathWidth * 0.75, pathWidth * 0.75, pathHeight + 0.01, 16);
+      const plaza = new THREE.Mesh(plazaGeo, this.matWalkway);
+      plaza.position.set(node.x, pathHeight / 2 + 0.01, node.z);
+      group.add(plaza);
+    });
+
+    // Administrative Flag Plaza near Office
+    const adminPlazaGeo = new THREE.CylinderGeometry(10, 10, pathHeight + 0.02, 32);
+    const adminPlaza = new THREE.Mesh(adminPlazaGeo, this.matWalkway);
+    adminPlaza.position.set(-56, pathHeight / 2, 54);
+    group.add(adminPlaza);
+
+    // College Flagpole
+    const poleGeo = new THREE.CylinderGeometry(0.12, 0.2, 14, 12);
+    const pole = new THREE.Mesh(poleGeo, this.matStreetlightPole);
+    pole.position.set(-56, 7, 54);
+    group.add(pole);
+
+    const flagGeo = new THREE.BoxGeometry(2.4, 1.4, 0.05);
+    const flagMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.5 });
+    const flag = new THREE.Mesh(flagGeo, flagMat);
+    flag.position.set(-54.7, 13, 54);
+    group.add(flag);
+  }
+
+  /**
+   * 4. Procedural 3D Trees & Vegetation Matching the Updated Map
+   */
+  buildVegetation(group) {
+    // Tree coordinates strictly extracted from the green tree clusters on the updated map:
+    const treeCoords = [
+      // Northern Boundary & Girls Hostel Courtyard
+      { x: -50, z: -108 }, { x: -35, z: -108 }, { x: -20, z: -108 }, { x: -5, z: -108 }, { x: 10, z: -108 },
+      { x: -22, z: -94 }, { x: -32, z: -94 }, { x: -12, z: -94 }, { x: -28, z: -84 }, { x: -16, z: -84 },
+      { x: -68, z: -98 }, { x: -68, z: -82 }, { x: 26, z: -98 }, { x: 26, z: -82 },
+
+      // Side Residence & Northwest Lawn
+      { x: -94, z: -86 }, { x: -80, z: -86 }, { x: -108, z: -68 }, { x: -80, z: -68 },
+      { x: -94, z: -48 }, { x: -80, z: -48 }, { x: -64, z: -62 },
+
+      // West Academic & Seminar Grove
+      { x: -118, z: -10 }, { x: -118, z: 12 }, { x: -118, z: 28 }, { x: -118, z: 46 },
+      { x: -74, z: -26 }, { x: -74, z: -4 }, { x: -74, z: 42 },
+
+      // Temple, Canteen & Office Garden
+      { x: -74, z: 10 }, { x: -40, z: 10 }, { x: -40, z: 22 },
+      { x: -70, z: 34 }, { x: -42, z: 34 }, { x: -56, z: 24 }, { x: -56, z: 44 },
+      { x: -84, z: 70 }, { x: -48, z: 70 }, { x: -78, z: 82 }, { x: -54, z: 82 },
+
+      // South Entrance & Parking Boulevard
+      { x: -28, z: 72 }, { x: -24, z: 82 }, { x: 20, z: 72 }, { x: 24, z: 82 },
+      { x: -4, z: 84 }, { x: 8, z: 84 },
+
+      // Central Ground Perimeter Tree Ring
+      { x: -38, z: 24 }, { x: -38, z: -10 }, { x: -26, z: -32 }, { x: 18, z: -32 },
+      { x: 38, z: -12 }, { x: 38, z: 22 }, { x: 24, z: 38 }, { x: -24, z: 38 },
+
+      // Steamh Building & South-East Grove
+      { x: 32, z: 74 }, { x: 42, z: 80 }, { x: 58, z: 80 }, { x: 72, z: 76 },
+      { x: 34, z: 54 }, { x: 68, z: 54 },
+
+      // RN Shetty Polytechnic Inner Courtyard Garden (Very prominent on map)
+      { x: 70, z: 22 }, { x: 78, z: 22 }, { x: 74, z: 12 }, { x: 70, z: 2 }, { x: 78, z: 2 },
+      { x: 74, z: -8 }, { x: 70, z: -18 }, { x: 78, z: -18 },
+
+      // Northeast Workshop Courtyard & Snehatthi Marg Avenue
+      { x: 34, z: -74 }, { x: 54, z: -74 }, { x: 44, z: -54 },
+      { x: 86, z: -58 }, { x: 92, z: -38 }, { x: 98, z: -18 }, { x: 104, z: 2 }, { x: 110, z: 24 },
+      { x: 94, z: 70 }, { x: 106, z: 66 }
+    ];
+
+    treeCoords.forEach((coord, i) => {
+      const type = i % 3 === 0 ? 'conifer' : i % 3 === 1 ? 'deciduous' : 'bushy';
+      const scale = 0.85 + (i % 5) * 0.1;
+      const tree = this.createTree(type, scale);
+      tree.position.set(coord.x, 0, coord.z);
+      group.add(tree);
+    });
+
+    // Formal Hedges along Pavilion & Office
+    this.createHedgeRow(group, -24, 16, 46, 0); // Along pavilion front
+    this.createHedgeRow(group, -86, -46, 78, 0); // Along office front
+  }
+
+  /**
+   * Helper: Procedural Tree Generation
+   */
+  createTree(type = 'deciduous', scale = 1.0) {
+    const treeGroup = new THREE.Group();
+    const trunkH = 3.5 * scale;
+    const trunkR = 0.35 * scale;
+
+    // Wood Trunk
+    const trunkGeo = new THREE.CylinderGeometry(trunkR * 0.7, trunkR, trunkH, 8);
+    const trunk = new THREE.Mesh(trunkGeo, this.matTrunk);
+    trunk.position.y = trunkH / 2;
+    treeGroup.add(trunk);
+
+    const color = this.foliageColors[Math.floor(Math.random() * this.foliageColors.length)];
+    const foliageMat = new THREE.MeshStandardMaterial({
+      color: color,
+      roughness: 0.8,
+      metalness: 0.05,
+      flatShading: true
+    });
+
+    if (type === 'conifer') {
+      // Stacked pine cones
+      for (let t = 0; t < 3; t++) {
+        const coneGeo = new THREE.ConeGeometry((3.2 - t * 0.7) * scale, 3.0 * scale, 7);
+        const cone = new THREE.Mesh(coneGeo, foliageMat);
+        cone.position.y = trunkH + t * 1.8 * scale;
+        treeGroup.add(cone);
+      }
+    } else {
+      // Deciduous multi-spherical crown
+      const crownGeo1 = new THREE.DodecahedronGeometry(2.6 * scale, 1);
+      const crown1 = new THREE.Mesh(crownGeo1, foliageMat);
+      crown1.position.y = trunkH + 2.0 * scale;
+      treeGroup.add(crown1);
+
+      const crownGeo2 = new THREE.DodecahedronGeometry(2.0 * scale, 1);
+      const crown2 = new THREE.Mesh(crownGeo2, foliageMat);
+      crown2.position.set(0.6 * scale, trunkH + 3.2 * scale, 0.4 * scale);
+      treeGroup.add(crown2);
+    }
+
+    return treeGroup;
+  }
+
+  createHedgeRow(group, x1, x2, z, y = 0) {
+    const len = Math.abs(x2 - x1);
+    const midX = (x1 + x2) / 2;
+    const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.9 });
+    const hedgeGeo = new THREE.BoxGeometry(len, 1.1, 1.2);
+    const hedge = new THREE.Mesh(hedgeGeo, hedgeMat);
+    hedge.position.set(midX, y + 0.55, z);
+    group.add(hedge);
+  }
+
+  /**
+   * 5. Street Furniture: Modern Lamp Posts & Benches
+   */
+  buildStreetFurniture(group) {
+    // Streetlights along walkways
+    const lightCoords = [
+      { x: -4, z: 86 }, { x: -4, z: 70 }, { x: -4, z: 54 }, { x: -4, z: 36 },
+      { x: -38, z: 32 }, { x: -38, z: 6 }, { x: -38, z: -26 },
+      { x: 38, z: 34 }, { x: 40, z: 6 }, { x: 38, z: -24 },
+      { x: 0, z: -26 }, { x: -28, z: -34 }, { x: -22, z: -78 },
+      { x: -56, z: 54 }, { x: -56, z: 34 }, { x: -56, z: 10 },
+      { x: -76, z: 28 }, { x: -76, z: -10 },
+      { x: 56, z: 12 }, { x: 54, z: -20 }, { x: 38, z: 58 },
+      // Roads
+      { x: -50, z: 86 }, { x: 40, z: 86 }, { x: 80, z: -30 }, { x: 96, z: 10 }
+    ];
+
+    lightCoords.forEach(c => {
+      const poleH = 6.5;
+      const poleGeo = new THREE.CylinderGeometry(0.1, 0.16, poleH, 8);
+      const pole = new THREE.Mesh(poleGeo, this.matStreetlightPole);
+      pole.position.set(c.x, poleH / 2, c.z);
+      group.add(pole);
+
+      // Arm & Lamp Head
+      const armGeo = new THREE.BoxGeometry(0.8, 0.1, 0.1);
+      const arm = new THREE.Mesh(armGeo, this.matStreetlightPole);
+      arm.position.set(c.x + 0.35, poleH, c.z);
+      group.add(arm);
+
+      const bulbGeo = new THREE.SphereGeometry(0.2, 8, 8);
+      const bulb = new THREE.Mesh(bulbGeo, this.matStreetlightBulb);
+      bulb.position.set(c.x + 0.7, poleH - 0.15, c.z);
+      group.add(bulb);
+    });
+
+    // Campus Benches in courtyards and along Ground perimeter
+    const benchCoords = [
+      { x: -34, z: 20, rot: Math.PI / 2 },
+      { x: -34, z: -10, rot: Math.PI / 2 },
+      { x: 34, z: 20, rot: -Math.PI / 2 },
+      { x: 34, z: -10, rot: -Math.PI / 2 },
+      { x: -16, z: 36, rot: 0 },
+      { x: 8, z: 36, rot: 0 },
+      { x: -52, z: 42, rot: Math.PI / 2 },
+      { x: -60, z: 42, rot: -Math.PI / 2 }
+    ];
+
+    benchCoords.forEach(bc => {
+      const bench = new THREE.Group();
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 0.6), this.matBenchWood);
+      seat.position.y = 0.45;
+      bench.add(seat);
+
+      const back = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.5, 0.08), this.matBenchWood);
+      back.position.set(0, 0.7, -0.26);
+      bench.add(back);
+
+      // Legs
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.55), this.matStreetlightPole);
+      legL.position.set(-0.9, 0.225, 0);
+      bench.add(legL);
+
+      const legR = legL.clone();
+      legR.position.x = 0.9;
+      bench.add(legR);
+
+      bench.position.set(bc.x, 0, bc.z);
+      bench.rotation.y = bc.rot;
+      group.add(bench);
+    });
+  }
+
+  /**
+   * 6. Parked Low-Poly Vehicles (in South Parking Plaza)
+   */
+  buildVehicles(group) {
+    const carSlots = [
+      { x: -22, z: 72 }, { x: -17.5, z: 72 }, { x: -13, z: 72 },
+      { x: 6, z: 72 }, { x: 10.5, z: 72 }, { x: 15, z: 72 }, { x: 19.5, z: 72 }
+    ];
+
+    carSlots.forEach((slot, idx) => {
+      const carGroup = new THREE.Group();
+      const carColor = this.matCarColors[idx % this.matCarColors.length];
+      const carMat = new THREE.MeshStandardMaterial({ color: carColor, roughness: 0.3, metalness: 0.7 });
+
+      // Lower Chassis
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.65, 4.2), carMat);
+      chassis.position.y = 0.45;
+      carGroup.add(chassis);
+
+      // Cabin / Roof
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.6, 2.2), new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        roughness: 0.2,
+        metalness: 0.8
+      }));
+      cabin.position.set(0, 0.95, -0.2);
+      carGroup.add(cabin);
+
+      // Wheels
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+      for (let wx of [-1.05, 1.05]) {
+        for (let wz of [-1.3, 1.3]) {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.25, 12), wheelMat);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(wx, 0.32, wz);
+          carGroup.add(wheel);
+        }
+      }
+
+      carGroup.position.set(slot.x, 0, slot.z);
+      group.add(carGroup);
+    });
+  }
+
+  /**
+   * 7. 3D Architectural Road Name Signboards
+   */
+  buildRoadSignage(group) {
+    // South Road Sign: "N. Shetty Polytechnic Road"
+    this.createRoadSign(group, -12, 0, 86, 0, 'N. Shetty Polytechnic Road');
+
+    // East Road Sign: "Snehatthi Marg"
+    this.createRoadSign(group, 82, 0, 48, -0.56, 'Snehatthi Marg');
+  }
+
+  createRoadSign(group, x, y, z, rotY, text) {
+    const signGroup = new THREE.Group();
+
+    // Steel post
+    const postH = 3.6;
+    const postGeo = new THREE.CylinderGeometry(0.08, 0.08, postH, 8);
+    const post = new THREE.Mesh(postGeo, this.matStreetlightPole);
+    post.position.y = postH / 2;
+    signGroup.add(post);
+
+    // Green Highway Board
+    const boardW = 9.5;
+    const boardH = 1.4;
+    const boardGeo = new THREE.BoxGeometry(boardW, boardH, 0.15);
+    const boardMat = new THREE.MeshStandardMaterial({
+      color: 0x065f46, // Highway green
+      roughness: 0.4
+    });
+    const board = new THREE.Mesh(boardGeo, boardMat);
+    board.position.y = postH + 0.4;
+    signGroup.add(board);
+
+    // Border Frame
+    const borderGeo = new THREE.BoxGeometry(boardW + 0.2, boardH + 0.2, 0.08);
+    const borderMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+    const border = new THREE.Mesh(borderGeo, borderMat);
+    border.position.y = postH + 0.4;
+    signGroup.add(border);
+
+    signGroup.position.set(x, y, z);
+    signGroup.rotation.y = rotY;
+    group.add(signGroup);
+  }
+}

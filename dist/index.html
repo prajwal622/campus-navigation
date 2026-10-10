@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SGBIT 3D Interactive Campus | SG Balekundri Institute of Technology</title>
+  <meta name="description" content="Explore SG Balekundri Institute of Technology in interactive real-time 3D architecture with procedural buildings, campus walkways, and 3D navigation." />
+  
+  <!-- Modern Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  
+  <script type="module" crossorigin src="/assets/index-B5etH_SX.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-Bt9mNngw.css">
+</head>
+<body class="theme-3d">
+  <div id="app-3d-root" class="app-3d-root">
+    <!-- Fullscreen 3D WebGL Canvas Container -->
+    <div id="canvas-container-3d" class="canvas-container-3d"></div>
+
+    <!-- Floating Top Header & Search Bar -->
+    <header class="hud-top-bar">
+      <div class="hud-brand-card">
+        <div class="hud-brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+        </div>
+        <div class="hud-brand-info">
+          <h1 class="hud-title">SGBIT 3D Campus</h1>
+          <span class="hud-sub">SG Balekundri Institute of Technology</span>
+        </div>
+      </div>
+
+      <!-- Quick Search with Autocomplete -->
+      <div class="search-container-3d">
+        <div class="search-input-box">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="search-input-3d" placeholder="Search buildings, departments, labs..." autocomplete="off" />
+        </div>
+        <div id="search-results-dropdown" class="search-results-dropdown"></div>
+      </div>
+
+      <!-- Top Actions -->
+      <div class="hud-top-actions">
+        <button id="btn-toggle-route-widget" class="hud-btn-primary" title="Plan Walking Route">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+          <span>Plan Route</span>
+        </button>
+        <button id="btn-toggle-lighting" class="hud-btn-glass" title="Toggle Day/Sunset/Night Lighting">
+          <span>☀️ Day</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Category Filter Pills Bar (Floating below header) -->
+    <nav class="hud-category-bar">
+      <div id="category-pills-container" class="category-pills-scroll"></div>
+    </nav>
+
+    <!-- Floating Hover Tooltip -->
+    <div id="hover-tooltip" class="hover-tooltip">Building Name</div>
+
+    <!-- Floating Building Inspector Card (Slides in from right on building click) -->
+    <aside id="building-inspector-card" class="building-inspector-card" aria-label="Building Information">
+      <div class="inspector-header">
+        <span id="inspector-bldg-cat" class="bldg-badge">Academic</span>
+        <button id="btn-close-inspector" class="btn-close-round" aria-label="Close Inspector">✕</button>
+      </div>
+
+      <h2 id="inspector-bldg-name" class="inspector-title">CS Building</h2>
+      <div id="inspector-bldg-floors" class="inspector-meta">3 Floors (Height: 14m)</div>
+      
+      <p id="inspector-bldg-desc" class="inspector-description">
+        Modern computing block housing CSE lecture theatres, coding labs, and department faculty cabins.
+      </p>
+
+      <div class="inspector-section-label">Key Facilities & Labs:</div>
+      <div id="inspector-rooms-list" class="rooms-tags-container"></div>
+
+      <div class="inspector-actions">
+        <button id="btn-nav-to-here" class="btn-action-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+          <span>Navigate To Here</span>
+        </button>
+        <button id="btn-nav-from-here" class="btn-action-secondary">
+          <span>Start Route Here</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Floating 3D Route Planner Card (Collapsible) -->
+    <div id="route-widget-card" class="route-widget-card">
+      <div class="route-card-header">
+        <div class="route-card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+          <span>Campus Walking Directions</span>
+        </div>
+        <button id="btn-clear-route-3d" class="btn-text-dim">Clear</button>
+      </div>
+
+      <div class="route-inputs-stack">
+        <div class="route-input-line">
+          <span class="route-pin-badge start">A</span>
+          <select id="route-start-3d" class="route-select">
+            <option value="">-- Choose Start Location --</option>
+          </select>
+        </div>
+
+        <div class="route-swap-divider">
+          <button id="btn-swap-route-3d" class="btn-swap-mini" title="Swap Start & Destination">⇄</button>
+        </div>
+
+        <div class="route-input-line">
+          <span class="route-pin-badge dest">B</span>
+          <select id="route-dest-3d" class="route-select">
+            <option value="">-- Choose Destination --</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Route Metrics Summary -->
+      <div id="route-metrics-box" class="route-metrics-box" style="display: none;">
+        <div class="metric-col">
+          <span class="metric-caption">Walking Distance</span>
+          <span id="route-dist-text" class="metric-figure">190 m</span>
+        </div>
+        <div class="metric-col">
+          <span class="metric-caption">Est. Walk Time</span>
+          <span id="route-time-text" class="metric-figure green">~3 min</span>
+        </div>
+      </div>
+
+      <div id="route-alert-msg" class="route-alert-msg" style="display: none;"></div>
+
+      <!-- Turn by Turn Walkway Instructions -->
+      <div id="route-steps-3d-list" class="route-steps-3d-list"></div>
+    </div>
+
+    <!-- Floating Camera View Controls (Bottom Right) -->
+    <div class="hud-camera-controls">
+      <button id="btn-view-overview" class="cam-btn active" title="Campus Overview (Isometric)">
+        <span>🏛️ Overview</span>
+      </button>
+      <button id="btn-view-ground" class="cam-btn" title="Eye-level Ground Perspective">
+        <span>🚶 Ground</span>
+      </button>
+      <button id="btn-view-top" class="cam-btn" title="Site Plan (Top View)">
+        <span>📐 Site Plan</span>
+      </button>
+      <button id="btn-view-reset" class="cam-btn reset" title="Reset Camera View">
+        <span>⟲ Reset</span>
+      </button>
+    </div>
+  </div>
+
+</body>
+</html>
