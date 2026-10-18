@@ -169,31 +169,19 @@ export class EnvironmentBuilder {
     const wallN = new THREE.Mesh(new THREE.BoxGeometry(286, wallH, wallThick), wallMat);
     wallN.position.set(0, wallH / 2, -124);
     group.add(wallN);
+
+    // East Wall (Eastern Campus Perimeter Boundary Wall)
+    const wallE = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallH, 246), wallMat);
+    wallE.position.set(118, wallH / 2, 0);
+    group.add(wallE);
   }
 
   /**
-   * 2. Campus Roads & Thoroughfares (Based on Updated Map)
+   * 2. Campus Roads & Thoroughfares
+   * (Right-side main black road with yellow divider removed)
    */
   buildRoads(group) {
-    // Snehatthi Marg (East Campus Avenue along eastern perimeter)
-    const eastRoadLen = 220;
-    const eastRoadW = 14;
-    const eastRoad = new THREE.Mesh(new THREE.BoxGeometry(eastRoadW, 0.08, eastRoadLen), this.matRoad);
-    eastRoad.position.set(104, 0.04, 0);
-    eastRoad.rotation.y = 0.46; // Matching campus eastern perimeter angle
-    group.add(eastRoad);
-
-    // Snehatthi Marg Yellow Center Line
-    const eastYellowLine = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, eastRoadLen - 20), this.matRoadLineYellow);
-    eastYellowLine.position.set(104, 0.05, 0);
-    eastYellowLine.rotation.y = 0.46;
-    group.add(eastYellowLine);
-
-    // Snehatthi Marg Sidewalk Curbs
-    const eastCurb = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.22, eastRoadLen), this.matConcrete);
-    eastCurb.position.set(97, 0.11, 4);
-    eastCurb.rotation.y = 0.46;
-    group.add(eastCurb);
+    // East perimeter road removed
   }
 
   /**
@@ -526,8 +514,8 @@ export class EnvironmentBuilder {
       { x: 0, z: -31 }, { x: -28, z: -31 }, { x: -22, z: -72 }, // North promenade & hostel
       { x: -66, z: 48 }, { x: -92, z: 48 }, { x: -92, z: 12 }, // Admin, seminar, academic
       { x: 20, z: 62 }, { x: 36, z: 48 }, { x: 75, z: 42 },   // East sector & PUC
-      // Campus entrance & east perimeter avenue
-      { x: -28, z: 89 }, { x: 22, z: 89 }, { x: 96, z: -30 }, { x: 104, z: 12 }
+      // Campus entrance
+      { x: -28, z: 89 }, { x: 22, z: 89 }
     ];
 
     lightCoords.forEach(c => {
@@ -672,8 +660,7 @@ export class EnvironmentBuilder {
    * 7. 3D Architectural Road Name Signboards
    */
   buildRoadSignage(group) {
-    // East Avenue Sign: "Snehatthi Marg"
-    this.createRoadSign(group, 96, 0, 46, 0.46, 'Snehatthi Marg');
+    // Road signboards
   }
 
   createRoadSign(group, x, y, z, rotY, text) {
