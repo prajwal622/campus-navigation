@@ -167,6 +167,96 @@ export class BuildingBuilder {
       roughness: 0.55,
       metalness: 0.1
     });
+
+    // Running Track & Physical Scale Model Finishes
+    this.matTrackClay = new THREE.MeshStandardMaterial({
+      color: 0xba4318, // Rich terracotta athletic clay running track (matching physical model)
+      roughness: 0.88,
+      metalness: 0.05
+    });
+
+    this.matTrackLine = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.9,
+      polygonOffset: true,
+      polygonOffsetFactor: -1.0,
+      polygonOffsetUnits: -1.0
+    });
+
+    this.matFoliageFlowerRed = new THREE.MeshStandardMaterial({
+      color: 0xef4444,
+      roughness: 0.6
+    });
+
+    this.matFoliageFlowerYellow = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      roughness: 0.6
+    });
+
+    this.matOrangeRoof = new THREE.MeshStandardMaterial({
+      color: 0xea580c, // Security booth orange hip roof (matching physical model video)
+      roughness: 0.65
+    });
+  }
+
+  /**
+   * Generates institutional crisp signboard texture for building porticos
+   */
+  createSignboardTexture(text, subtext = '') {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 140;
+    const ctx = canvas.getContext('2d');
+
+    // Clean white plate
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Deep royal blue & gold borders
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+
+    // SGBIT Crest Medallions left & right
+    for (let cx of [65, canvas.width - 65]) {
+      ctx.beginPath();
+      ctx.arc(cx, canvas.height / 2, 34, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fill();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SGBIT', cx, canvas.height / 2);
+    }
+
+    // Official Title
+    ctx.fillStyle = '#b91c1c'; // Crimson institutional text matching physical scale model
+    ctx.font = 'bold 36px "Plus Jakarta Sans", Outfit, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const textY = subtext ? canvas.height / 2 - 14 : canvas.height / 2;
+    ctx.fillText(text, canvas.width / 2, textY);
+
+    if (subtext) {
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = '600 20px "Plus Jakarta Sans", Outfit, Arial, sans-serif';
+      ctx.fillText(subtext, canvas.width / 2, canvas.height / 2 + 26);
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.minFilter = THREE.LinearFilter;
+    return texture;
   }
 
   /**
@@ -928,6 +1018,53 @@ export class BuildingBuilder {
     this.addFloorDivisions(group, w, d, height, floors);
     this.addWindowArrays(group, w, d, height, floors);
     this.addEntrancePortico(group, w, d, height);
+
+    // Modernist Vertical Architectural Fins (Brise-Soleil from Physical Model vframe_90.jpg)
+    // Runs vertically along the East-facing facade facing the central promenade
+    const eastX = w / 2 + 0.22;
+    const finSpacing = 3.2;
+    const finCount = Math.floor(d / finSpacing);
+    const finH = height * 0.82;
+    const finGeo = new THREE.BoxGeometry(0.55, finH, 0.16);
+    for (let i = 1; i < finCount; i++) {
+      const finZ = -d / 2 + i * finSpacing;
+      const finMesh = new THREE.Mesh(finGeo, this.matOfficeWhite);
+      finMesh.position.set(eastX, finH / 2 + 1.2, finZ);
+      group.add(finMesh);
+    }
+
+    // Rooftop Stepped Penthouse Structure (from Physical Model vframe_90.jpg / vframe_95.jpg)
+    const phW = w * 0.55;
+    const phD = d * 0.55;
+    const phH = 3.2;
+    const penthouse = new THREE.Mesh(new THREE.BoxGeometry(phW, phH, phD), this.matWallWarm);
+    penthouse.position.set(0, height + phH / 2, 0);
+    group.add(penthouse);
+
+    // Penthouse Rooftop Glass Pyramid Atrium Skylight (Signature Lantern)
+    const pyrRadius = Math.min(phW, phD) * 0.32;
+    const pyrH = 2.4;
+    const pyrGeo = new THREE.ConeGeometry(pyrRadius, pyrH, 4);
+    const pyrMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      roughness: 0.15,
+      metalness: 0.85,
+      transparent: true,
+      opacity: 0.85
+    });
+    const pyramidAtrium = new THREE.Mesh(pyrGeo, pyrMat);
+    pyramidAtrium.rotation.y = Math.PI / 4;
+    pyramidAtrium.position.set(0, height + phH + pyrH / 2, 0);
+    group.add(pyramidAtrium);
+
+    // White Pyramid Structural Mullions Framework
+    const pyrFrame = new THREE.LineSegments(
+      new THREE.EdgesGeometry(pyrGeo),
+      new THREE.LineBasicMaterial({ color: 0xffffff, linewidth: 2 })
+    );
+    pyrFrame.rotation.y = Math.PI / 4;
+    pyrFrame.position.set(0, height + phH + pyrH / 2, 0);
+    group.add(pyrFrame);
   }
 
   // =========================================================================
@@ -1259,6 +1396,72 @@ export class BuildingBuilder {
     crestMesh.position.set(0, stairTopY + portalH + 0.2, portalZ + 0.15);
     group.add(crestMesh);
 
+    // Official SGBIT Institutional Signboard on Portico Entablature
+    const signTexture = this.createSignboardTexture('S.G. BALEKUNDRI INSTITUTE OF TECHNOLOGY', 'CENTRAL ADMINISTRATION & LIBRARY');
+    if (signTexture) {
+      const signMat = new THREE.MeshStandardMaterial({
+        map: signTexture,
+        roughness: 0.35,
+        metalness: 0.1
+      });
+      const signMesh = new THREE.Mesh(new THREE.BoxGeometry(9.6, 1.45, 0.18), signMat);
+      signMesh.position.set(0, stairTopY + portalH + 1.2, portalZ + 0.22);
+      group.add(signMesh);
+
+      // Gold Framing Border
+      const frameBorder = new THREE.Mesh(
+        new THREE.BoxGeometry(9.8, 1.65, 0.1),
+        this.matOfficeGold
+      );
+      frameBorder.position.set(0, stairTopY + portalH + 1.2, portalZ + 0.14);
+      group.add(frameBorder);
+    }
+
+    // Landscaped Flower Parterre Gardens flanking Grand Stairs base
+    const parterreW = 6.8;
+    const parterreD = 5.2;
+    const parterreH = 0.45;
+    const parterreZ = stairTopZ + 7.5;
+    for (let side of [-1, 1]) {
+      const parterreX = side * (stairW / 2 + parterreW / 2 + 1.2);
+
+      // White Concrete Curb Enclosure
+      const curbGeo = new THREE.BoxGeometry(parterreW, parterreH, parterreD);
+      const curb = new THREE.Mesh(curbGeo, this.matOfficeWhite);
+      curb.position.set(parterreX, parterreH / 2 + 0.05, parterreZ);
+      group.add(curb);
+
+      // Rich Soil / Lawn Inset
+      const lawnGeo = new THREE.BoxGeometry(parterreW - 0.6, 0.15, parterreD - 0.6);
+      const lawn = new THREE.Mesh(lawnGeo, new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 }));
+      lawn.position.set(parterreX, parterreH + 0.08, parterreZ);
+      group.add(lawn);
+
+      // Trimmed Boxwood Border Hedges
+      for (let bx of [-parterreW / 2 + 0.5, parterreW / 2 - 0.5]) {
+        const hLine = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, parterreD - 0.8), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.8 }));
+        hLine.position.set(parterreX + bx, parterreH + 0.28, parterreZ);
+        group.add(hLine);
+      }
+
+      // Colorful Blossom Flower Clusters (Red & Yellow)
+      for (let fi = -2; fi <= 2; fi++) {
+        for (let fj = -1; fj <= 1; fj++) {
+          const flowerMat = (fi + fj) % 2 === 0 ? this.matFoliageFlowerRed : this.matFoliageFlowerYellow;
+          const flower = new THREE.Mesh(new THREE.SphereGeometry(0.22, 7, 7), flowerMat);
+          flower.position.set(parterreX + fi * 0.95, parterreH + 0.25, parterreZ + fj * 0.95);
+          group.add(flower);
+        }
+      }
+
+      // Miniature Evergreen Topiary Globe
+      const topiaryGeo = new THREE.DodecahedronGeometry(0.65, 1);
+      const topiaryMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.7, flatShading: true });
+      const topiary = new THREE.Mesh(topiaryGeo, topiaryMat);
+      topiary.position.set(parterreX, parterreH + 0.75, parterreZ);
+      group.add(topiary);
+    }
+
     // 4. Symmetrical Left & Right Wings
     const wingW = 14;
     const wingD = 16;
@@ -1582,72 +1785,139 @@ export class BuildingBuilder {
   // 12. CENTRAL SPORTS GROUND
   // =========================================================================
   buildSportsField(group, w, d, config) {
-    // 1. Manicured Natural Sports Ground Turf (Clean multipurpose athletic arena matching college map)
-    const turfGeo = new THREE.BoxGeometry(w, 0.05, d);
+    // 1. Foundation Base Slab
+    const baseGeo = new THREE.BoxGeometry(w + 1.2, 0.04, d + 1.2);
+    const base = new THREE.Mesh(baseGeo, this.matConcrete);
+    base.position.y = 0.02;
+    group.add(base);
+
+    // 2. Terracotta Athletic Running Track (Signature 400m Olympic-Style Running Track from Physical Model)
+    // Runs around the entire outer perimeter of the sports ground
+    const trackWidth = 6.2; // Width of running track on all sides
+    const trackH = 0.05;
+    const trackGeo = new THREE.BoxGeometry(w, trackH, d);
+    const trackMesh = new THREE.Mesh(trackGeo, this.matTrackClay);
+    trackMesh.position.y = trackH / 2 + 0.01;
+    trackMesh.name = 'sports_field_track';
+    group.add(trackMesh);
+
+    // 3. Inner Natural Sports Ground Green Turf (Enclosed by running track)
+    const pitchW = w - trackWidth * 2; // ~63.6m
+    const pitchD = d - trackWidth * 2; // ~41.6m
+    const turfGeo = new THREE.BoxGeometry(pitchW, 0.065, pitchD);
     const turfMat = new THREE.MeshStandardMaterial({
       color: 0x16a34a, // Lush manicured athletic turf
       roughness: 0.88,
       metalness: 0.05
     });
     const turf = new THREE.Mesh(turfGeo, turfMat);
-    turf.position.y = 0.025;
+    turf.position.y = 0.0325 + 0.01;
     turf.name = 'sports_field_turf';
     group.add(turf);
 
-    // 2. Inner Football/Sports Playing Pitch (Vibrant green inner arena)
-    const innerW = w - 6.0;
-    const innerD = d - 6.0;
-    const innerGeo = new THREE.BoxGeometry(innerW, 0.055, innerD);
-    const innerMat = new THREE.MeshStandardMaterial({
+    // Inner Green Pitch Shaded Playing Arena
+    const innerW = pitchW - 4.0;
+    const innerD = pitchD - 4.0;
+    const innerGeo = new THREE.BoxGeometry(innerW, 0.07, innerD);
+    const innerPitch = new THREE.Mesh(innerGeo, new THREE.MeshStandardMaterial({
       color: 0x22c55e,
       roughness: 0.84,
       metalness: 0.05
-    });
-    const innerPitch = new THREE.Mesh(innerGeo, innerMat);
-    innerPitch.position.y = 0.028;
+    }));
+    innerPitch.position.y = 0.035 + 0.01;
     group.add(innerPitch);
 
-    // 3. Perimeter Concrete Boundary Curb defining the athletic ground cleanly
-    const curbW = w + 0.3;
-    const curbD = d + 0.3;
-    const curbGeo = new THREE.BoxGeometry(curbW, 0.04, curbD);
-    const curb = new THREE.Mesh(curbGeo, this.matConcrete);
-    curb.position.y = 0.02;
-    group.add(curb);
+    // 4. Concentric White Lane Markings on Running Track (4 lanes spaced 1.35m apart)
+    for (let lane = 0; lane < 4; lane++) {
+      const laneInset = lane * 1.35 + 0.5;
+      const lw = w - laneInset * 2;
+      const ld = d - laneInset * 2;
+      const lineShape = new THREE.Shape();
+      lineShape.moveTo(-lw / 2, -ld / 2);
+      lineShape.lineTo(lw / 2, -ld / 2);
+      lineShape.lineTo(lw / 2, ld / 2);
+      lineShape.lineTo(-lw / 2, ld / 2);
+      lineShape.closePath();
 
-    // 4. White Athletic Boundary Demarcation Lines (Crisp playing field boundary)
-    const lineGeo = new THREE.PlaneGeometry(innerW - 1.0, innerD - 1.0);
-    const lineEdge = new THREE.LineSegments(
-      new THREE.EdgesGeometry(lineGeo),
-      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })
+      const linePoints = lineShape.getPoints();
+      const lineGeo = new THREE.BufferGeometry().setFromPoints(linePoints);
+      const line = new THREE.Line(lineGeo, this.matTrackLine);
+      line.rotation.x = Math.PI / 2;
+      line.position.y = trackH + 0.012;
+      group.add(line);
+    }
+
+    // White Track Starting & Sprint Marks (Near South Grandstand)
+    for (let s = -3; s <= 3; s++) {
+      const mark = new THREE.Mesh(new THREE.BoxGeometry(trackWidth, 0.01, 0.15), this.matTrackLine);
+      mark.position.set(0, trackH + 0.015, d / 2 - trackWidth / 2 + s * 0.4);
+      group.add(mark);
+    }
+
+    // 5. White Athletic Field Boundary Lines
+    const fieldLineGeo = new THREE.PlaneGeometry(innerW - 1.0, innerD - 1.0);
+    const fieldLine = new THREE.LineSegments(
+      new THREE.EdgesGeometry(fieldLineGeo),
+      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
     );
-    lineEdge.rotation.x = -Math.PI / 2;
-    lineEdge.position.y = 0.058;
-    group.add(lineEdge);
+    fieldLine.rotation.x = -Math.PI / 2;
+    fieldLine.position.y = 0.075;
+    group.add(fieldLine);
 
-    // 5. Cricket Pitch in Center
-    const pitchGeo = new THREE.BoxGeometry(4.2, 0.07, 22);
+    // Center Circle (Radius 6.5m)
+    const centerCircleGeo = new THREE.RingGeometry(6.4, 6.55, 32);
+    const centerCircle = new THREE.Mesh(centerCircleGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+    centerCircle.rotation.x = -Math.PI / 2;
+    centerCircle.position.y = 0.075;
+    group.add(centerCircle);
+
+    // Center Spot
+    const centerSpot = new THREE.Mesh(new THREE.CircleGeometry(0.35, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+    centerSpot.rotation.x = -Math.PI / 2;
+    centerSpot.position.y = 0.075;
+    group.add(centerSpot);
+
+    // 6. Cricket Pitch in Center
+    const pitchGeo = new THREE.BoxGeometry(3.8, 0.08, 20.12); // Standard 22 yards scale
     const pitchMat = new THREE.MeshStandardMaterial({
       color: 0xd6c29b,
       roughness: 0.95
     });
     const pitch = new THREE.Mesh(pitchGeo, pitchMat);
-    pitch.position.y = 0.06;
+    pitch.position.y = 0.075;
     group.add(pitch);
 
-    // Soccer Goalposts on ends
+    // Bowling & Popping Crease Lines & Wooden Wickets at both ends
+    for (let end of [-1, 1]) {
+      const creaseLine = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.01, 0.12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      creaseLine.position.set(0, 0.082, end * 8.8);
+      group.add(creaseLine);
+
+      // 3 Wooden Wicket Stumps
+      for (let st of [-0.22, 0, 0.22]) {
+        const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.72, 8), this.matDoorWood);
+        stump.position.set(st, 0.08 + 0.36, end * 9.2);
+        group.add(stump);
+      }
+      // Bail
+      const bail = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.02), this.matDoorWood);
+      bail.position.set(0, 0.08 + 0.73, end * 9.2);
+      group.add(bail);
+    }
+
+    // 7. Soccer Goalposts on North and South ends
     for (let side of [-1, 1]) {
       const goalPostH = 3.2;
-      const goalPostW = 7.2;
+      const goalPostW = 7.32;
       const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
 
       const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, goalPostW, 8), postMat);
       crossbar.rotation.z = Math.PI / 2;
-      crossbar.position.set(0, goalPostH, side * (d / 2 - 2));
+      crossbar.position.set(0, goalPostH, side * (innerD / 2 - 1.5));
       group.add(crossbar);
 
       const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, goalPostH, 8), postMat);
-      postL.position.set(-goalPostW / 2, goalPostH / 2, side * (d / 2 - 2));
+      postL.position.set(-goalPostW / 2, goalPostH / 2, side * (innerD / 2 - 1.5));
       group.add(postL);
 
       const postR = postL.clone();
@@ -1655,9 +1925,20 @@ export class BuildingBuilder {
       group.add(postR);
     }
 
-    // 4 Tall Stadium Floodlight Masts
-    for (let cx of [-w / 2 - 4, w / 2 + 4]) {
-      for (let cz of [-d / 2 - 4, d / 2 + 4]) {
+    // 8. Low White Spectator Perimeter Railing & Benches along the track
+    for (let side of [-1, 1]) {
+      // East & West side spectator benches facing the track
+      for (let bz of [-14, 0, 14]) {
+        const benchX = side * (w / 2 - 0.9);
+        const benchMesh = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 2.8), this.matBenchWood);
+        benchMesh.position.set(benchX, 0.28, bz);
+        group.add(benchMesh);
+      }
+    }
+
+    // 9. 4 Tall Corner Stadium Floodlight Masts
+    for (let cx of [-w / 2 - 3, w / 2 + 3]) {
+      for (let cz of [-d / 2 - 3, d / 2 + 3]) {
         const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.45, 18, 8), this.matMetal);
         mast.position.set(cx, 9, cz);
         group.add(mast);
@@ -1667,6 +1948,15 @@ export class BuildingBuilder {
         bank.position.set(cx, 18, cz);
         bank.lookAt(0, 5, 0);
         group.add(bank);
+
+        // Floodlight Glowing Emissive Faces
+        const glowFace = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.1), new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: 0xffffff,
+          emissiveIntensity: 0.8
+        }));
+        glowFace.position.set(0, 0, 0.21);
+        bank.add(glowFace);
       }
     }
   }
@@ -1782,35 +2072,91 @@ export class BuildingBuilder {
     const gateH = 7.5;
     const gateZ = d / 2;
 
-    // Monumental Pillars
-    const pLeft = new THREE.Mesh(new THREE.BoxGeometry(2.4, gateH, 2.4), this.matWallWarm);
-    pLeft.position.set(-gateW / 2, gateH / 2, gateZ);
-    group.add(pLeft);
+    // Monumental White Pillars with Base Plinths & Caps
+    for (let px of [-gateW / 2, gateW / 2]) {
+      const pMesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, gateH, 2.4), this.matWallWarm);
+      pMesh.position.set(px, gateH / 2, gateZ);
+      group.add(pMesh);
 
-    const pRight = pLeft.clone();
-    pRight.position.x = gateW / 2;
-    group.add(pRight);
+      // Ornamental Pillar Capital Capstone
+      const capMesh = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.45, 2.8), this.matOfficeWhite);
+      capMesh.position.set(px, gateH + 0.22, gateZ);
+      group.add(capMesh);
 
-    // Overhead Arch Beam with SGBIT Gold Emblem
-    const archBeam = new THREE.Mesh(new THREE.BoxGeometry(gateW + 2.4, 1.6, 2.0), this.matWall);
-    archBeam.position.set(0, gateH + 0.8, gateZ);
+      // Decorative Light Globe atop Pillar
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xfef08a,
+        emissiveIntensity: 0.6
+      }));
+      globe.position.set(px, gateH + 0.9, gateZ);
+      group.add(globe);
+    }
+
+    // Overhead Arch Beam with Official SGBIT Banner
+    const archBeam = new THREE.Mesh(new THREE.BoxGeometry(gateW + 2.4, 1.8, 2.2), this.matOfficeWhite);
+    archBeam.position.set(0, gateH + 0.9, gateZ);
     group.add(archBeam);
 
-    const emblemPlate = new THREE.Mesh(new THREE.BoxGeometry(10, 0.8, 0.2), new THREE.MeshStandardMaterial({
-      color: 0x1e3a8a,
-      roughness: 0.3
-    }));
-    emblemPlate.position.set(0, gateH + 0.8, gateZ + 1.1);
-    group.add(emblemPlate);
+    const gateSignTexture = this.createSignboardTexture('S.G. BALEKUNDRI INSTITUTE OF TECHNOLOGY', 'MAIN CAMPUS ENTRANCE');
+    if (gateSignTexture) {
+      const gateSign = new THREE.Mesh(
+        new THREE.BoxGeometry(gateW * 0.72, 1.35, 0.15),
+        new THREE.MeshStandardMaterial({ map: gateSignTexture, roughness: 0.35 })
+      );
+      gateSign.position.set(0, gateH + 0.9, gateZ + 1.15);
+      group.add(gateSign);
+    }
 
-    // Security Guard Booth
-    const booth = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 3.6), this.matWall);
-    booth.position.set(gateW / 2 + 4, 1.6, gateZ);
+    // Double Wrought-Iron Open Entrance Gates
+    const leafW = (gateW - 3.0) / 2;
+    for (let side of [-1, 1]) {
+      const leafX = side * (gateW / 2 - 1.2);
+      // Gate frame
+      const gFrame = new THREE.Mesh(new THREE.BoxGeometry(leafW, 3.8, 0.15), this.matFrame);
+      gFrame.position.set(side * (gateW / 4), 1.9, gateZ);
+      group.add(gFrame);
+
+      // Vertical Wrought Iron Pickets
+      for (let p = -leafW / 2 + 0.4; p <= leafW / 2 - 0.4; p += 0.45) {
+        const picket = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 4.2, 6), this.matFrame);
+        picket.position.set(side * (gateW / 4) + p, 2.1, gateZ);
+        group.add(picket);
+
+        // Golden spearhead finial
+        const spear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 6), this.matOfficeGold);
+        spear.position.set(side * (gateW / 4) + p, 4.3, gateZ);
+        group.add(spear);
+      }
+    }
+
+    // Security Guard Booth with Orange Hipped Roof (matching Physical Model vframe_70.jpg)
+    const boothW = 4.4;
+    const boothD = 3.8;
+    const boothH = 3.2;
+    const booth = new THREE.Mesh(new THREE.BoxGeometry(boothW, boothH, boothD), this.matOfficeWhite);
+    booth.position.set(gateW / 2 + 4.2, boothH / 2, gateZ);
     group.add(booth);
 
-    const boothRoof = this.createTerracottaHippedRoof(4.2, 3.6, 1.6);
-    boothRoof.position.set(gateW / 2 + 4, 3.2, gateZ);
+    // Orange Hipped Roof
+    const boothRoof = this.createTerracottaHippedRoof(boothW, boothD, 1.8);
+    boothRoof.position.set(gateW / 2 + 4.2, boothH, gateZ);
     group.add(boothRoof);
+
+    // Security Inspection Desk Window
+    const winGeo = new THREE.BoxGeometry(2.2, 1.4, 0.1);
+    const win = new THREE.Mesh(winGeo, this.matGlassBlue);
+    win.position.set(gateW / 2 + 4.2, 1.6, gateZ - boothD / 2 - 0.06);
+    group.add(win);
+
+    // Boom Barrier Gate Arm
+    const barrierBase = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.1, 0.5), this.matFoliageFlowerYellow);
+    barrierBase.position.set(gateW / 2 - 1.0, 0.55, gateZ + 1.2);
+    group.add(barrierBase);
+
+    const boomArm = new THREE.Mesh(new THREE.BoxGeometry(leafW * 0.85, 0.12, 0.06), this.matCSRedRailing);
+    boomArm.position.set(gateW / 4, 1.0, gateZ + 1.2);
+    group.add(boomArm);
   }
 
   // =========================================================================

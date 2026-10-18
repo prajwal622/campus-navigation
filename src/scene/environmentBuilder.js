@@ -361,6 +361,25 @@ export class EnvironmentBuilder {
       group.add(tree);
     });
 
+    // Royal Palm Tree Avenues (Signature SGBIT feature from Physical Scale Model vframe_10.jpg, vframe_15.jpg, vframe_95.jpg)
+    const palmCoords = [
+      // Flanking Central Entrance Avenue
+      { x: -18, z: 62 }, { x: -18, z: 52 }, { x: -18, z: 42 },
+      { x: 10, z: 62 }, { x: 10, z: 52 }, { x: 10, z: 42 },
+      // Surrounding Administrative Headquarters & Entrance Garden
+      { x: -44, z: 64 }, { x: -44, z: 76 }, { x: -88, z: 64 }, { x: -88, z: 76 },
+      // Sacred Twin Temples Forecourt Garden
+      { x: -56, z: 22 }, { x: -42, z: 36 }, { x: -70, z: 36 },
+      // Sports Pavilion Approach & Ground Corners
+      { x: -28, z: 38 }, { x: 20, z: 38 }, { x: -44, z: -10 }, { x: 34, z: -10 }
+    ];
+
+    palmCoords.forEach((coord, i) => {
+      const palm = this.createPalmTree(0.95 + (i % 3) * 0.08);
+      palm.position.set(coord.x, 0, coord.z);
+      group.add(palm);
+    });
+
     // Formal Hedges flanking Pavilion & Office
     this.createHedgeRow(group, -20, -14, 50, 0); // Flanking pavilion west wall
     this.createHedgeRow(group, 12, 18, 50, 0);   // Flanking pavilion east wall
@@ -369,9 +388,79 @@ export class EnvironmentBuilder {
   }
 
   /**
+   * Helper: Procedural Royal Palm Tree Generation (Areca / Roystonea Palms)
+   */
+  createPalmTree(scale = 1.0) {
+    const palmGroup = new THREE.Group();
+    const trunkH = 8.5 * scale;
+    const trunkR = 0.28 * scale;
+
+    // Segmented ringed trunk of Royal Palm with realistic node rings
+    const segCount = 10;
+    const segH = trunkH / segCount;
+    for (let s = 0; s < segCount; s++) {
+      const segTaper = 1.0 - s * 0.032;
+      const segGeo = new THREE.CylinderGeometry(trunkR * segTaper * 0.94, trunkR * segTaper, segH, 10);
+      const segMat = new THREE.MeshStandardMaterial({
+        color: s % 2 === 0 ? 0x9ca3af : 0x6b7280, // Ringed palm bark tones
+        roughness: 0.85
+      });
+      const segMesh = new THREE.Mesh(segGeo, segMat);
+      segMesh.position.y = s * segH + segH / 2;
+      palmGroup.add(segMesh);
+    }
+
+    // Smooth Green Crownshaft (Upper trunk sheath)
+    const crownshaftH = 1.5 * scale;
+    const crownshaftGeo = new THREE.CylinderGeometry(trunkR * 0.65, trunkR * 0.72, crownshaftH, 10);
+    const crownshaftMat = new THREE.MeshStandardMaterial({
+      color: 0x15803d, // Vibrant emerald green
+      roughness: 0.4
+    });
+    const crownshaft = new THREE.Mesh(crownshaftGeo, crownshaftMat);
+    crownshaft.position.y = trunkH + crownshaftH / 2;
+    palmGroup.add(crownshaft);
+
+    // Radiating Drooping Palm Fronds (12 gracefully arching fronds)
+    const frondCount = 12;
+    const frondMat = new THREE.MeshStandardMaterial({
+      color: 0x16a34a,
+      roughness: 0.6,
+      side: THREE.DoubleSide
+    });
+
+    for (let f = 0; f < frondCount; f++) {
+      const angle = (f / frondCount) * Math.PI * 2;
+      const frondLen = 4.2 * scale;
+      const droopCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(0, trunkH + crownshaftH, 0),
+        new THREE.Vector3(Math.cos(angle) * (frondLen * 0.55), trunkH + crownshaftH + 1.2 * scale, Math.sin(angle) * (frondLen * 0.55)),
+        new THREE.Vector3(Math.cos(angle) * frondLen, trunkH + crownshaftH - 0.8 * scale, Math.sin(angle) * frondLen)
+      );
+
+      const frondGeo = new THREE.TubeGeometry(droopCurve, 8, 0.09 * scale, 6, false);
+      const frondMesh = new THREE.Mesh(frondGeo, frondMat);
+      palmGroup.add(frondMesh);
+
+      // Palm Leaf Rib Blade (feathery pinnate canopy)
+      const bladeGeo = new THREE.PlaneGeometry(0.85 * scale, frondLen * 0.7);
+      const blade = new THREE.Mesh(bladeGeo, frondMat);
+      blade.position.set(Math.cos(angle) * (frondLen * 0.5), trunkH + crownshaftH + 0.4 * scale, Math.sin(angle) * (frondLen * 0.5));
+      blade.lookAt(0, trunkH + crownshaftH + 2.0, 0);
+      blade.rotation.z = Math.PI / 2;
+      palmGroup.add(blade);
+    }
+
+    return palmGroup;
+  }
+
+  /**
    * Helper: Procedural Tree Generation
    */
   createTree(type = 'deciduous', scale = 1.0) {
+    if (type === 'palm') {
+      return this.createPalmTree(scale);
+    }
     const treeGroup = new THREE.Group();
     const trunkH = 3.5 * scale;
     const trunkR = 0.35 * scale;
@@ -498,36 +587,73 @@ export class EnvironmentBuilder {
   }
 
   /**
-   * 6. Parked Low-Poly Vehicles (in South Parking Plaza)
+   * 6. Parked & Traveling Scale-Model Vehicles (Matching Physical Scale Model vframe_2.jpg & vframe_15.jpg)
    */
   buildVehicles(group) {
     const carSlots = [
-      { x: -22, z: 72 }, { x: -17.5, z: 72 }, { x: -13, z: 72 },
-      { x: 6, z: 72 }, { x: 10.5, z: 72 }, { x: 15, z: 72 }, { x: 19.5, z: 72 }
+      // South Parking Plaza Bays
+      { x: -22, z: 72, rot: 0, color: 0xef4444 }, // Red Sedan
+      { x: -17.5, z: 72, rot: 0, color: 0xffffff }, // White Sedan
+      { x: -13, z: 72, rot: 0, color: 0x1e293b }, // Slate Grey SUV
+      { x: 6, z: 72, rot: 0, color: 0x2563eb }, // Royal Blue Compact
+      { x: 10.5, z: 72, rot: 0, color: 0x64748b }, // Silver Sedan
+      { x: 15, z: 72, rot: 0, color: 0x059669 }, // Emerald Hatchback
+      { x: 19.5, z: 72, rot: 0, color: 0xffffff }, // White Car
+      // Signature Vehicles from Video
+      { x: -38, z: 88, rot: Math.PI / 2, color: 0xeab308 }, // Yellow Sports Car driving along perimeter road (vframe_2.jpg)
+      { x: -10, z: 88, rot: Math.PI / 2, color: 0xef4444 }, // Red Coupe near Main Gate (vframe_15.jpg)
+      { x: -66, z: 79, rot: 0, color: 0xffffff } // White Executive VIP car at Administration stairs (vframe_10.jpg)
     ];
 
-    carSlots.forEach((slot, idx) => {
+    carSlots.forEach(slot => {
       const carGroup = new THREE.Group();
-      const carColor = this.matCarColors[idx % this.matCarColors.length];
-      const carMat = new THREE.MeshStandardMaterial({ color: carColor, roughness: 0.3, metalness: 0.7 });
+      const carMat = new THREE.MeshStandardMaterial({
+        color: slot.color,
+        roughness: 0.28,
+        metalness: 0.75
+      });
 
-      // Lower Chassis
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.65, 4.2), carMat);
-      chassis.position.y = 0.45;
+      // Lower Aerodynamic Chassis
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.62, 4.3), carMat);
+      chassis.position.y = 0.44;
       carGroup.add(chassis);
 
-      // Cabin / Roof
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.6, 2.2), new THREE.MeshStandardMaterial({
-        color: 0x0f172a,
-        roughness: 0.2,
-        metalness: 0.8
-      }));
-      cabin.position.set(0, 0.95, -0.2);
+      // Cabin / Greenhouse
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.58, 2.3), carMat);
+      cabin.position.set(0, 0.94, -0.2);
       carGroup.add(cabin);
 
-      // Wheels
+      // Windshield & Rear Window (Glossy Dark Tint)
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
+      const fGlass = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.48, 0.1), glassMat);
+      fGlass.rotation.x = -0.35;
+      fGlass.position.set(0, 0.92, 0.92);
+      carGroup.add(fGlass);
+
+      const rGlass = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.48, 0.1), glassMat);
+      rGlass.rotation.x = 0.35;
+      rGlass.position.set(0, 0.92, -1.32);
+      carGroup.add(rGlass);
+
+      // Dual Headlights (Gleaming Emissive)
+      const lightMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfef08a, emissiveIntensity: 0.7 });
+      for (let hx of [-0.68, 0.68]) {
+        const hLight = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.18, 0.08), lightMat);
+        hLight.position.set(hx, 0.52, 2.16);
+        carGroup.add(hLight);
+      }
+
+      // Dual Taillights (Red Emissive)
+      const tailMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.8 });
+      for (let tx of [-0.68, 0.68]) {
+        const tLight = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.18, 0.08), tailMat);
+        tLight.position.set(tx, 0.52, -2.16);
+        carGroup.add(tLight);
+      }
+
+      // 4 Wheels
       const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
-      for (let wx of [-1.05, 1.05]) {
+      for (let wx of [-1.08, 1.08]) {
         for (let wz of [-1.3, 1.3]) {
           const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.25, 12), wheelMat);
           wheel.rotation.z = Math.PI / 2;
@@ -537,6 +663,7 @@ export class EnvironmentBuilder {
       }
 
       carGroup.position.set(slot.x, 0.05, slot.z);
+      carGroup.rotation.y = slot.rot;
       group.add(carGroup);
     });
   }
