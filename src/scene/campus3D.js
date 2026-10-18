@@ -263,16 +263,40 @@ export class Campus3D {
       this.renderer.setSize(w, h);
     });
 
+    // Pointer tracking to distinguish deliberate clicks from drag gestures
+    let pointerDownPos = { x: 0, y: 0 };
+    let pointerDownTime = 0;
+    let isPointerDragging = false;
+
+    this.renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      pointerDownTime = performance.now();
+      isPointerDragging = false;
+    });
+
     // Pointer move for hover raycasting
     this.renderer.domElement.addEventListener('pointermove', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) {
+        isPointerDragging = true;
+      }
+
       const rect = this.renderer.domElement.getBoundingClientRect();
       this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       this.checkHover();
     });
 
-    // Click for building selection
-    this.renderer.domElement.addEventListener('click', (e) => {
+    // Pointer up for reliable building selection without accidental zoom on drag
+    this.renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      const elapsed = performance.now() - pointerDownTime;
+
+      // Ignore camera drag (orbit/pan) operations
+      if (isPointerDragging || dist > 6 || elapsed > 450) {
+        return;
+      }
+
       const rect = this.renderer.domElement.getBoundingClientRect();
       this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -284,9 +308,15 @@ export class Campus3D {
         const hit = intersects[0];
         const bldgId = hit.object.userData.buildingId;
         if (bldgId) {
-          this.selectBuilding(bldgId, true);
+          // Select building WITHOUT camera zoom
+          this.selectBuilding(bldgId, false);
         }
       }
+    });
+
+    // Prevent default click from triggering unwanted actions
+    this.renderer.domElement.addEventListener('click', (e) => {
+      e.preventDefault();
     });
   }
 
@@ -310,7 +340,7 @@ export class Campus3D {
     }
   }
 
-  selectBuilding(buildingId, focusCamera = true) {
+  selectBuilding(buildingId, focusCamera = false) {
     this.selectedBuildingId = buildingId;
     const bldgConfig = BUILDINGS_3D.find(b => b.id === buildingId);
 
@@ -333,7 +363,7 @@ export class Campus3D {
       this.selectionHighlight.visible = true;
     }
 
-    // Camera Focus
+    // Camera Focus ONLY if explicitly requested (never automatic on click)
     if (focusCamera) {
       this.cameraController.focusOnBuilding(bldgConfig.position, bldgConfig.height);
     }

@@ -59,6 +59,32 @@ export class UI3DController {
   }
 
   initEventListeners() {
+    // Isolate UI controls: stop pointer, touch, and wheel propagation to canvas
+    const uiSelectors = [
+      '.hud-top-bar',
+      '#search-results-dropdown',
+      '#category-pills-container',
+      '#building-inspector-card',
+      '#route-widget-card',
+      '.hud-camera-controls',
+      '#hover-tooltip'
+    ];
+
+    const isolationEvents = [
+      'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick',
+      'wheel', 'touchstart', 'touchend', 'touchmove'
+    ];
+
+    uiSelectors.forEach(sel => {
+      const el = document.querySelector(sel);
+      if (!el) return;
+      isolationEvents.forEach(evt => {
+        el.addEventListener(evt, (e) => {
+          e.stopPropagation();
+        }, { passive: evt === 'wheel' ? false : true });
+      });
+    });
+
     // Search Autocomplete
     this.searchInput.addEventListener('input', (e) => {
       this.handleSearch(e.target.value.trim().toLowerCase());
@@ -241,7 +267,7 @@ export class UI3DController {
       item.addEventListener('click', () => {
         this.searchDropdown.classList.remove('visible');
         this.searchInput.value = bldg.name;
-        this.campus.selectBuilding(bldg.id, true);
+        this.campus.selectBuilding(bldg.id, false);
       });
 
       this.searchDropdown.appendChild(item);
