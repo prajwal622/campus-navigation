@@ -54,6 +54,7 @@ export class Campus3D {
     // 3. WebGL Renderer
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
+      logarithmicDepthBuffer: true,
       powerPreference: 'high-performance'
     });
     this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);

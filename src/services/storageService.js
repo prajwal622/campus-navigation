@@ -10,7 +10,30 @@ export const storageService = {
   getLocations() {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.LOCATIONS);
-      return data ? JSON.parse(data) : [...INITIAL_LOCATIONS];
+      if (data) {
+        let locations = JSON.parse(data);
+        // Automatic migration: rename steamh_building to puc_building without duplicate
+        let hasMigrated = false;
+        locations = locations.filter(loc => {
+          if (loc.id === 'steamh_building') {
+            hasMigrated = true;
+            return false;
+          }
+          return true;
+        });
+        if (!locations.some(l => l.id === 'puc_building')) {
+          const pucLoc = INITIAL_LOCATIONS.find(l => l.id === 'puc_building');
+          if (pucLoc) {
+            locations.push(pucLoc);
+            hasMigrated = true;
+          }
+        }
+        if (hasMigrated) {
+          this.saveLocations(locations);
+        }
+        return locations;
+      }
+      return [...INITIAL_LOCATIONS];
     } catch (e) {
       console.warn('Error reading locations from localStorage:', e);
       return [...INITIAL_LOCATIONS];

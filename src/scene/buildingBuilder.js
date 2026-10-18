@@ -231,8 +231,9 @@ export class BuildingBuilder {
         this.buildResidentialBlock(group, width, depth, height, floors, bldgConfig);
         break;
 
+      case 'puc_stepped_block':
       case 'steamh_stepped_block':
-        this.buildSteamhBlock(group, width, depth, height, floors, bldgConfig);
+        this.buildPUCBlock(group, width, depth, height, floors, bldgConfig);
         break;
 
       case 'sports_pavilion_stand':
@@ -245,6 +246,10 @@ export class BuildingBuilder {
 
       case 'main_entrance_plaza':
         this.buildMainEntrancePlaza(group, width, depth, height, bldgConfig);
+        break;
+
+      case 'rn_shetty_block':
+        this.buildStandardWing(group, width, depth, height, floors, bldgConfig);
         break;
 
       case 'northeast_stepped_block':
@@ -410,10 +415,11 @@ export class BuildingBuilder {
 
   addFloorDivisions(parent, w, d, height, floors) {
     const floorH = height / floors;
+    const yOffset = parent.isMesh ? -height / 2 : 0;
     for (let f = 1; f < floors; f++) {
       const corniceGeo = new THREE.BoxGeometry(w + 0.4, 0.2, d + 0.4);
       const cornice = new THREE.Mesh(corniceGeo, this.matFrame);
-      cornice.position.y = f * floorH;
+      cornice.position.y = yOffset + f * floorH;
       parent.add(cornice);
     }
   }
@@ -423,13 +429,14 @@ export class BuildingBuilder {
     const windowH = floorH * 0.48;
     const windowW = 1.8;
     const windowGap = 3.2;
+    const yOffset = parent.isMesh ? -height / 2 : 0;
 
     // Front & Back Facades
     const countX = Math.max(2, Math.floor(w / windowGap) - 1);
     const startX = -((countX - 1) * windowGap) / 2;
 
     for (let f = 0; f < floors; f++) {
-      const yPos = f * floorH + floorH * 0.55;
+      const yPos = yOffset + f * floorH + floorH * 0.55;
 
       for (let i = 0; i < countX; i++) {
         const xPos = startX + i * windowGap;
@@ -458,7 +465,7 @@ export class BuildingBuilder {
     const startZ = -((countZ - 1) * windowGap) / 2;
 
     for (let f = 0; f < floors; f++) {
-      const yPos = f * floorH + floorH * 0.55;
+      const yPos = yOffset + f * floorH + floorH * 0.55;
 
       for (let j = 0; j < countZ; j++) {
         const zPos = startZ + j * windowGap;
@@ -1047,11 +1054,19 @@ export class BuildingBuilder {
     kalashaBall.position.y = topY + 0.65;
     group.add(kalashaBall);
 
-    // 6. Pradakshina Stone Pavers Ring around the Temple
-    const paveRingGeo = new THREE.RingGeometry(plinthW / 2 + 1.2, plinthW / 2 + 3.8, 32);
-    const paveRing = new THREE.Mesh(paveRingGeo, this.matConcrete);
+    // 6. Pradakshina Stone Pavers Ring around the Temple (with polygon offset)
+    const paveRingGeo = new THREE.RingGeometry(plinthW / 2 + 0.8, plinthW / 2 + 2.4, 32);
+    const paveRingMat = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      roughness: 0.85,
+      metalness: 0.1,
+      polygonOffset: true,
+      polygonOffsetFactor: -1.0,
+      polygonOffsetUnits: -1.0
+    });
+    const paveRing = new THREE.Mesh(paveRingGeo, paveRingMat);
     paveRing.rotation.x = -Math.PI / 2;
-    paveRing.position.y = 0.05;
+    paveRing.position.y = 0.055;
     group.add(paveRing);
   }
 
@@ -1422,9 +1437,9 @@ export class BuildingBuilder {
   }
 
   // =========================================================================
-  // 10. STEAMH BUILDING (Stepped Multi-Wing Laboratories)
+  // 10. PUC BUILDING (Pre-University College Stepped Laboratories Block)
   // =========================================================================
-  buildSteamhBlock(group, w, d, height, floors, config) {
+  buildPUCBlock(group, w, d, height, floors, config) {
     group.add(this.createPlinth(w, d));
 
     // Central Main Block
@@ -1438,7 +1453,7 @@ export class BuildingBuilder {
     centerRoof.position.set(0, height, 0);
     group.add(centerRoof);
 
-    // West Annex
+    // West Annex (Science Labs)
     const annexW = (w - centerW) / 2;
     const annexH = height * 0.75;
     const westAnnexGeo = new THREE.BoxGeometry(annexW, annexH, d * 0.85);
@@ -1450,7 +1465,7 @@ export class BuildingBuilder {
     westAnnexRoof.position.set(-centerW / 2 - annexW / 2, annexH, 0);
     group.add(westAnnexRoof);
 
-    // East Annex
+    // East Annex (Commerce Wing & Labs)
     const eastAnnex = westAnnex.clone();
     eastAnnex.position.x = centerW / 2 + annexW / 2;
     group.add(eastAnnex);
@@ -1462,6 +1477,10 @@ export class BuildingBuilder {
     this.addFloorDivisions(centerBody, centerW, d, height, floors);
     this.addWindowArrays(centerBody, centerW, d, height, floors);
     this.addEntrancePortico(group, centerW, d, height);
+  }
+
+  buildSteamhBlock(group, w, d, height, floors, config) {
+    this.buildPUCBlock(group, w, d, height, floors, config);
   }
 
   // =========================================================================
@@ -1563,34 +1582,57 @@ export class BuildingBuilder {
   // 12. CENTRAL SPORTS GROUND
   // =========================================================================
   buildSportsField(group, w, d, config) {
-    // Tartan Athletic Track Border
-    const trackGeo = new THREE.BoxGeometry(w + 12, 0.08, d + 12);
-    const trackMat = new THREE.MeshStandardMaterial({
-      color: 0xc2410c, // Red clay tartan
-      roughness: 0.95
+    // 1. Manicured Natural Sports Ground Turf (Clean multipurpose athletic arena matching college map)
+    const turfGeo = new THREE.BoxGeometry(w, 0.05, d);
+    const turfMat = new THREE.MeshStandardMaterial({
+      color: 0x16a34a, // Lush manicured athletic turf
+      roughness: 0.88,
+      metalness: 0.05
     });
-    const track = new THREE.Mesh(trackGeo, trackMat);
-    track.position.y = 0.04;
-    group.add(track);
+    const turf = new THREE.Mesh(turfGeo, turfMat);
+    turf.position.y = 0.025;
+    turf.name = 'sports_field_turf';
+    group.add(turf);
 
-    // Lush Green Athletic Turf with Rounded Corners
-    const grassGeo = new THREE.BoxGeometry(w, 0.12, d);
-    const grassMat = new THREE.MeshStandardMaterial({
-      color: 0x16a34a, // Fresh emerald green
-      roughness: 0.85
+    // 2. Inner Football/Sports Playing Pitch (Vibrant green inner arena)
+    const innerW = w - 6.0;
+    const innerD = d - 6.0;
+    const innerGeo = new THREE.BoxGeometry(innerW, 0.055, innerD);
+    const innerMat = new THREE.MeshStandardMaterial({
+      color: 0x22c55e,
+      roughness: 0.84,
+      metalness: 0.05
     });
-    const grass = new THREE.Mesh(grassGeo, grassMat);
-    grass.position.y = 0.07;
-    group.add(grass);
+    const innerPitch = new THREE.Mesh(innerGeo, innerMat);
+    innerPitch.position.y = 0.028;
+    group.add(innerPitch);
 
-    // Cricket Pitch
-    const pitchGeo = new THREE.BoxGeometry(4.2, 0.14, 22);
+    // 3. Perimeter Concrete Boundary Curb defining the athletic ground cleanly
+    const curbW = w + 0.3;
+    const curbD = d + 0.3;
+    const curbGeo = new THREE.BoxGeometry(curbW, 0.04, curbD);
+    const curb = new THREE.Mesh(curbGeo, this.matConcrete);
+    curb.position.y = 0.02;
+    group.add(curb);
+
+    // 4. White Athletic Boundary Demarcation Lines (Crisp playing field boundary)
+    const lineGeo = new THREE.PlaneGeometry(innerW - 1.0, innerD - 1.0);
+    const lineEdge = new THREE.LineSegments(
+      new THREE.EdgesGeometry(lineGeo),
+      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })
+    );
+    lineEdge.rotation.x = -Math.PI / 2;
+    lineEdge.position.y = 0.058;
+    group.add(lineEdge);
+
+    // 5. Cricket Pitch in Center
+    const pitchGeo = new THREE.BoxGeometry(4.2, 0.07, 22);
     const pitchMat = new THREE.MeshStandardMaterial({
       color: 0xd6c29b,
       roughness: 0.95
     });
     const pitch = new THREE.Mesh(pitchGeo, pitchMat);
-    pitch.position.y = 0.08;
+    pitch.position.y = 0.06;
     group.add(pitch);
 
     // Soccer Goalposts on ends
@@ -1633,18 +1675,106 @@ export class BuildingBuilder {
   // 13. MAIN ENTRANCE GATE & PARKING PLAZA (N. Shetty Polytechnic Road)
   // =========================================================================
   buildMainEntrancePlaza(group, w, d, height, config) {
-    // Paved Parking Plaza Forecourt
-    const parkingGeo = new THREE.BoxGeometry(w, 0.1, d);
+    // Paved Parking Plaza Forecourt (calibrated to 0.05m height, top surface at y = 0.050m)
+    const parkingGeo = new THREE.BoxGeometry(w, 0.05, d);
     const parking = new THREE.Mesh(parkingGeo, this.matAsphalt);
-    parking.position.set(0, 0.05, 0);
+    parking.position.set(0, 0.025, 0);
     group.add(parking);
 
-    // White Demarcated Parking Bays
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    for (let p = -w / 2 + 4; p <= w / 2 - 4; p += 4.5) {
-      const bayLine = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.12, 6.0), lineMat);
-      bayLine.position.set(p, 0.06, 0);
+    // Highly stable architectural marking materials (PBR standard, physically raised above asphalt)
+    const whiteMarkingMat = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.5,
+      metalness: 0.05
+    });
+    const yellowMarkingMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      roughness: 0.5,
+      metalness: 0.05
+    });
+
+    const markH = 0.015;
+    const markY = 0.05 + markH / 2; // y = 0.0575, top at 0.065m (clean 15mm clearance above asphalt)
+
+    // 1. Yellow Driveway Perimeter Lines flanking the central entrance corridor
+    for (let side of [-2.9, 2.9]) {
+      const driveLine = new THREE.Mesh(new THREE.BoxGeometry(0.18, markH, d - 4), yellowMarkingMat);
+      driveLine.position.set(side, markY, 0);
+      group.add(driveLine);
+    }
+
+    // 2. East Parking Bays (Four-Wheeler / Faculty & Visitor Car Slots)
+    const eastSlots = [4.5, 9.0, 13.5, 18.0, 22.5];
+    eastSlots.forEach(p => {
+      // White divider stripe
+      const bayLine = new THREE.Mesh(new THREE.BoxGeometry(0.20, markH, 5.5), whiteMarkingMat);
+      bayLine.position.set(p, markY, 0);
       group.add(bayLine);
+    });
+    // East rear stop line
+    const eastStopLine = new THREE.Mesh(new THREE.BoxGeometry(20, markH, 0.20), whiteMarkingMat);
+    eastStopLine.position.set(13.5, markY, -2.75);
+    group.add(eastStopLine);
+
+    // Concrete wheel-stop blocks for each bay
+    for (let p = 4.5; p <= 18.0; p += 4.5) {
+      const stopBlock = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 0.22), this.matConcrete);
+      stopBlock.position.set(p + 2.25, 0.05 + 0.04, -2.6);
+      group.add(stopBlock);
+    }
+
+    // 3. West Parking Area: Covered Two-Wheeler / Bike Shed & Car Bays (as seen in Miniature Model)
+    const westSlots = [-22.5, -18.0, -13.5, -9.0, -4.5];
+    westSlots.forEach(p => {
+      const bayLine = new THREE.Mesh(new THREE.BoxGeometry(0.20, markH, 5.5), whiteMarkingMat);
+      bayLine.position.set(p, markY, 0);
+      group.add(bayLine);
+    });
+    const westStopLine = new THREE.Mesh(new THREE.BoxGeometry(20, markH, 0.20), whiteMarkingMat);
+    westStopLine.position.set(-13.5, markY, -2.75);
+    group.add(westStopLine);
+
+    for (let p = -22.5; p <= -9.0; p += 4.5) {
+      const stopBlock = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 0.22), this.matConcrete);
+      stopBlock.position.set(p + 2.25, 0.05 + 0.04, -2.6);
+      group.add(stopBlock);
+    }
+
+    // Two-Wheeler Covered Parking Shed (Silver arched roof on steel posts, west side of parking)
+    const shedW = 14;
+    const shedD = 5.2;
+    const shedH = 3.2;
+    const shedX = -15.5;
+    const shedZ = 7.0; // Near front boundary on west
+
+    // Steel support posts
+    const postMat = this.matFrame;
+    for (let px of [-shedW / 2 + 0.5, 0, shedW / 2 - 0.5]) {
+      for (let pz of [-shedD / 2 + 0.4, shedD / 2 - 0.4]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, shedH, 8), postMat);
+        post.position.set(shedX + px, 0.05 + shedH / 2, shedZ + pz);
+        group.add(post);
+      }
+    }
+
+    // Arched Canopy Roof
+    const roofCurveGeo = new THREE.CylinderGeometry(shedD / 2 + 0.2, shedD / 2 + 0.2, shedW + 0.6, 16, 1, false, 0, Math.PI);
+    const roofMat = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      metalness: 0.7,
+      roughness: 0.35,
+      side: THREE.DoubleSide
+    });
+    const canopy = new THREE.Mesh(roofCurveGeo, roofMat);
+    canopy.rotation.z = Math.PI / 2;
+    canopy.position.set(shedX, 0.05 + shedH, shedZ);
+    group.add(canopy);
+
+    // Bike parking demarcations under shed
+    for (let bx = -shedW / 2 + 1.2; bx <= shedW / 2 - 1.2; bx += 1.4) {
+      const bikeLine = new THREE.Mesh(new THREE.BoxGeometry(0.10, markH, 2.4), whiteMarkingMat);
+      bikeLine.position.set(shedX + bx, markY, shedZ);
+      group.add(bikeLine);
     }
 
     // Grand Entrance Gate on Road Boundary (South edge)
@@ -1684,23 +1814,58 @@ export class BuildingBuilder {
   }
 
   // =========================================================================
-  // 14. NORTHEAST COMPLEX (Polytechnic North Workshops)
+  // 14. NORTHEAST COMPLEX (Polytechnic North Workshop & Labs Complex)
+  // Stepped L-shaped multi-wing workshop with high machine bays and courtyard
   // =========================================================================
   buildNortheastComplex(group, w, d, height, floors, config) {
+    const northWingW = w;
+    const northWingD = d * 0.45;
+    const eastWingW = w * 0.38;
+    const eastWingD = d - northWingD;
+
     group.add(this.createPlinth(w, d));
 
-    const bodyGeo = new THREE.BoxGeometry(w, height, d);
-    const body = new THREE.Mesh(bodyGeo, this.matWall);
-    body.position.y = height / 2;
-    group.add(body);
+    // North Main Workshop Wing (running along northeast campus perimeter)
+    const nBodyGeo = new THREE.BoxGeometry(northWingW, height, northWingD);
+    const nBody = new THREE.Mesh(nBodyGeo, this.matWall);
+    nBody.position.set(0, height / 2, -d / 2 + northWingD / 2);
+    group.add(nBody);
 
-    const roof = this.createTerracottaHippedRoof(w, d, 2.4);
-    roof.position.y = height;
-    group.add(roof);
+    const nRoof = this.createTerracottaHippedRoof(northWingW, northWingD, 2.4);
+    nRoof.position.set(0, height, -d / 2 + northWingD / 2);
+    group.add(nRoof);
 
-    this.addFloorDivisions(group, w, d, height, floors);
-    this.addWindowArrays(group, w, d, height, floors);
-    this.addEntrancePortico(group, w, d, height);
+    // East Wing along Snehatthi Marg (Foundry & Heavy Machinery Bay)
+    const eBodyGeo = new THREE.BoxGeometry(eastWingW, height * 0.9, eastWingD);
+    const eBody = new THREE.Mesh(eBodyGeo, this.matWallWarm);
+    eBody.position.set(w / 2 - eastWingW / 2, (height * 0.9) / 2, northWingD / 2);
+    group.add(eBody);
+
+    const eRoof = this.createTerracottaHippedRoof(eastWingW, eastWingD, 2.2);
+    eRoof.position.set(w / 2 - eastWingW / 2, height * 0.9, northWingD / 2);
+    group.add(eRoof);
+
+    // Interior Landscaped Workshop Courtyard Lawn
+    const courtW = w - eastWingW - 1;
+    const courtD = eastWingD - 1;
+    const courtLawn = new THREE.Mesh(new THREE.BoxGeometry(courtW, 0.12, courtD), new THREE.MeshStandardMaterial({
+      color: 0x388e3c,
+      roughness: 0.9
+    }));
+    courtLawn.position.set(-eastWingW / 2, 0.06, northWingD / 2);
+    group.add(courtLawn);
+
+    // Workshop Bay Industrial Rolling Shutter Doors
+    for (let dx of [-w / 4, 0]) {
+      const bayDoor = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.0, 0.15), this.matMetal);
+      bayDoor.position.set(dx, 2.0, -d / 2 + northWingD / 2 + northWingD / 2 + 0.08);
+      group.add(bayDoor);
+    }
+
+    this.addFloorDivisions(nBody, northWingW, northWingD, height, floors);
+    this.addWindowArrays(nBody, northWingW, northWingD, height, floors);
+    this.addWindowArrays(eBody, eastWingW, eastWingD, height * 0.9, floors);
+    this.addEntrancePortico(group, northWingW * 0.5, northWingD, height);
   }
 
   // =========================================================================

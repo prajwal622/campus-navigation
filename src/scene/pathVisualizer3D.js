@@ -22,8 +22,8 @@ export class PathVisualizer3D {
 
     if (!pathNodes || pathNodes.length < 2) return;
 
-    // Create 3D points elevated slightly above walkways
-    const points = pathNodes.map(node => new THREE.Vector3(node.x, 0.35, node.z));
+    // Create 3D points elevated cleanly above walkways and ground
+    const points = pathNodes.map(node => new THREE.Vector3(node.x, 0.45, node.z));
 
     // Smooth spline curve through waypoints
     this.curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.2);
@@ -43,12 +43,13 @@ export class PathVisualizer3D {
     const routeMesh = new THREE.Mesh(tubeGeo, tubeMat);
     this.routeGroup.add(routeMesh);
 
-    // Outer Glow Shell
+    // Outer Glow Shell (depthWrite: false to prevent z-fighting with ground)
     const glowGeo = new THREE.TubeGeometry(this.curve, points.length * 16, 0.65, 8, false);
     const glowMat = new THREE.MeshBasicMaterial({
       color: 0x34d399,
       transparent: true,
       opacity: 0.28,
+      depthWrite: false,
       wireframe: false
     });
     const glowMesh = new THREE.Mesh(glowGeo, glowMat);

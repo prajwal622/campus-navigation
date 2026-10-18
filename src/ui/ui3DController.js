@@ -4,6 +4,7 @@ export class UI3DController {
   constructor(campus3D) {
     this.campus = campus3D;
 
+    this.buildings = BUILDINGS_3D;
     this.selectedBuilding = null;
     this.startBuilding = null;
     this.destBuilding = null;
@@ -208,9 +209,12 @@ export class UI3DController {
       return;
     }
 
+    const isSteamh = query.includes('steamh');
     const results = BUILDINGS_3D.filter(b => 
       b.name.toLowerCase().includes(query) ||
+      (b.shortName && b.shortName.toLowerCase().includes(query)) ||
       b.description.toLowerCase().includes(query) ||
+      (isSteamh && b.id === 'puc_building') ||
       (b.rooms && b.rooms.some(r => r.toLowerCase().includes(query)))
     );
 
