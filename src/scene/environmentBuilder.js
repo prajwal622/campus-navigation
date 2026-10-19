@@ -41,17 +41,37 @@ export class EnvironmentBuilder {
     });
 
     // Road Paint (with polygon offset to eliminate z-fighting with asphalt)
-    this.matRoadLineWhite = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      polygonOffset: true,
-      polygonOffsetFactor: -1.0,
-      polygonOffsetUnits: -1.0
+    this.matRoadLineWhite = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.5,
+      metalness: 0.05
     });
-    this.matRoadLineYellow = new THREE.MeshBasicMaterial({
+    this.matRoadLineYellow = new THREE.MeshStandardMaterial({
       color: 0xfacc15,
-      polygonOffset: true,
-      polygonOffsetFactor: -1.0,
-      polygonOffsetUnits: -1.0
+      roughness: 0.5,
+      metalness: 0.05
+    });
+
+    // Dedicated Sacred Temple Compound Materials
+    this.matTemplePaving = new THREE.MeshStandardMaterial({
+      color: 0xf5f0e6, // Warm Dholpur sandstone courtyard slab
+      roughness: 0.65,
+      metalness: 0.05
+    });
+    this.matTempleParapet = new THREE.MeshStandardMaterial({
+      color: 0xebe3d5, // Carved warm temple stone wall
+      roughness: 0.65,
+      metalness: 0.08
+    });
+    this.matTempleCoping = new THREE.MeshStandardMaterial({
+      color: 0xb45309, // Terracotta / amber coping stone
+      roughness: 0.55,
+      metalness: 0.15
+    });
+    this.matTempleBrass = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b, // Ceremonial sacred brass
+      roughness: 0.3,
+      metalness: 0.8
     });
 
     // Tree Trunks & Foliage
@@ -95,6 +115,62 @@ export class EnvironmentBuilder {
     this.matCarColors = [0xef4444, 0x3b82f6, 0xffffff, 0x1e293b, 0x64748b, 0x10b981];
   }
 
+  createSignboardTexture(text, subtext = '') {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 140;
+    const ctx = canvas.getContext('2d');
+
+    // Clean white plate
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Deep royal blue & gold borders
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+
+    // SGBIT Crest Medallions left & right
+    for (let cx of [65, canvas.width - 65]) {
+      ctx.beginPath();
+      ctx.arc(cx, canvas.height / 2, 34, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fill();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SGBIT', cx, canvas.height / 2);
+    }
+
+    // Official Title
+    ctx.fillStyle = '#b91c1c';
+    ctx.font = 'bold 36px "Plus Jakarta Sans", Outfit, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const textY = subtext ? canvas.height / 2 - 14 : canvas.height / 2;
+    ctx.fillText(text, canvas.width / 2, textY);
+
+    if (subtext) {
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = '600 20px "Plus Jakarta Sans", Outfit, Arial, sans-serif';
+      ctx.fillText(subtext, canvas.width / 2, canvas.height / 2 + 26);
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.minFilter = THREE.LinearFilter;
+    return texture;
+  }
+
   /**
    * Builds the entire landscape: ground, roads, walkways, trees, lighting, and props
    */
@@ -102,16 +178,19 @@ export class EnvironmentBuilder {
     const envGroup = new THREE.Group();
     envGroup.name = 'campus_environment';
 
-    // 1. Terrain Base
+    // 1. Terrain Base & Perimeter Walls
     this.buildTerrain(envGroup);
 
-    // 2. Asphalt Perimeter Roadways (N. Shetty Poly Road & Snehatthi Marg)
+    // 2. Asphalt External Highway (South side outside campus boundary)
     this.buildRoads(envGroup);
 
     // 3. Paved Walkway Network
     this.buildWalkwayNetwork(envGroup);
 
-    // 4. Landscaping & Trees
+    // 4. Dedicated Enclosed Temple Compound (Temple 1 & Temple 2 Sacred Precinct)
+    this.buildTempleCompound(envGroup);
+
+    // 5. Landscaping & Trees
     this.buildVegetation(envGroup);
 
     // 5. Street Furniture, Benches & Streetlights
@@ -138,11 +217,11 @@ export class EnvironmentBuilder {
   }
 
   /**
-   * 1. Ground Terrain Base
+   * 1. Ground Terrain Base, Boundary Walls & SGBIT Grand Entrance Gate
    */
   buildTerrain(group) {
     // Vast outer ground plane
-    const outerPlaneGeo = new THREE.PlaneGeometry(380, 340);
+    const outerPlaneGeo = new THREE.PlaneGeometry(420, 360);
     const outerPlane = new THREE.Mesh(outerPlaneGeo, this.matGrass);
     outerPlane.rotation.x = -Math.PI / 2;
     outerPlane.position.y = -0.05;
@@ -156,32 +235,241 @@ export class EnvironmentBuilder {
     group.add(campusBase);
 
     // Perimeter Security Boundary Wall
-    const wallH = 1.6;
-    const wallThick = 0.4;
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 });
+    const wallH = 1.8;
+    const wallThick = 0.45;
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 });
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.6 });
 
-    // West Wall
-    const wallW = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallH, 246), wallMat);
-    wallW.position.set(-144, wallH / 2, 0);
+    // West Wall (from z = -124 to z = 88, length = 212)
+    const wallW = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallH, 212), wallMat);
+    wallW.position.set(-144, wallH / 2, -18);
     group.add(wallW);
 
-    // North Wall
-    const wallN = new THREE.Mesh(new THREE.BoxGeometry(286, wallH, wallThick), wallMat);
-    wallN.position.set(0, wallH / 2, -124);
+    // North Wall (from x = -144 to x = 118, length = 262)
+    const wallN = new THREE.Mesh(new THREE.BoxGeometry(262, wallH, wallThick), wallMat);
+    wallN.position.set(-13, wallH / 2, -124);
     group.add(wallN);
 
-    // East Wall (Eastern Campus Perimeter Boundary Wall)
-    const wallE = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallH, 246), wallMat);
-    wallE.position.set(118, wallH / 2, 0);
+    // East Wall (from z = -124 to z = 88, length = 212)
+    const wallE = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallH, 212), wallMat);
+    wallE.position.set(118, wallH / 2, -18);
     group.add(wallE);
+
+    // South Wall (West of Main Gate: x = -144 to x = -18, length = 126, center at x = -81, z = 88)
+    const wallSW = new THREE.Mesh(new THREE.BoxGeometry(126, wallH, wallThick), wallMat);
+    wallSW.position.set(-81, wallH / 2, 88);
+    group.add(wallSW);
+
+    // South Wall (East of Main Gate: x = 10 to x = 118, length = 108, center at x = 64, z = 88)
+    const wallSE = new THREE.Mesh(new THREE.BoxGeometry(108, wallH, wallThick), wallMat);
+    wallSE.position.set(64, wallH / 2, 88);
+    group.add(wallSE);
+
+    // Ornamental Stone Pillars spaced along the South Wall with Terracotta Caps
+    for (let px = -144; px <= -18; px += 14) {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.7, wallH + 0.3, 0.7), pillarMat);
+      pillar.position.set(px, (wallH + 0.3) / 2, 88);
+      group.add(pillar);
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.35, 4), capMat);
+      cap.rotation.y = Math.PI / 4;
+      cap.position.set(px, wallH + 0.45, 88);
+      group.add(cap);
+    }
+    for (let px = 10; px <= 118; px += 13.5) {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.7, wallH + 0.3, 0.7), pillarMat);
+      pillar.position.set(px, (wallH + 0.3) / 2, 88);
+      group.add(pillar);
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.35, 4), capMat);
+      cap.rotation.y = Math.PI / 4;
+      cap.position.set(px, wallH + 0.45, 88);
+      group.add(cap);
+    }
+
+    // SGBIT Grand Entrance Gate Portal (Spanning x = -18 to x = 10 at z = 88, width = 28m)
+    for (let gx of [-18, 10]) {
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(2.4, 5.8, 2.4), pillarMat);
+      pylon.position.set(gx, 2.9, 88);
+      group.add(pylon);
+
+      const pylonCap = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.5, 2.8), capMat);
+      pylonCap.position.set(gx, 6.05, 88);
+      group.add(pylonCap);
+
+      const pylonSphere = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.8 }));
+      pylonSphere.position.set(gx, 6.7, 88);
+      group.add(pylonSphere);
+    }
+
+    // Overhead Arch Lintel spanning across the entrance
+    const lintelW = 28;
+    const lintelGeo = new THREE.BoxGeometry(lintelW, 1.4, 1.8);
+    const lintel = new THREE.Mesh(lintelGeo, wallMat);
+    lintel.position.set(-4, 5.2, 88);
+    group.add(lintel);
+
+    const lintelRoof = new THREE.Mesh(new THREE.BoxGeometry(lintelW + 0.6, 0.4, 2.2), capMat);
+    lintelRoof.position.set(-4, 6.1, 88);
+    group.add(lintelRoof);
+
+    // Institutional Signboard on the Overhead Lintel: "SGBIT" and Full College Name
+    const gateSignTex = this.createSignboardTexture('S.G. BALEKUNDRI INSTITUTE OF TECHNOLOGY', 'SGBIT - MAIN ENTRANCE GATE');
+    if (gateSignTex) {
+      const gateSignMat = new THREE.MeshStandardMaterial({ map: gateSignTex, roughness: 0.35 });
+      const gateSign = new THREE.Mesh(new THREE.BoxGeometry(lintelW * 0.85, 1.1, 0.15), gateSignMat);
+      gateSign.position.set(-4, 5.2, 88.95);
+      group.add(gateSign);
+    }
+
+    // Security Guard Post / Cabin at Gate (at x = -14, z = 84)
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.2, 3.0), wallMat);
+    cabin.position.set(-14, 1.6, 84);
+    group.add(cabin);
+
+    const cabinRoof = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.35, 3.6), capMat);
+    cabinRoof.position.set(-14, 3.35, 84);
+    group.add(cabinRoof);
+
+    // Cabin Window & Door
+    const cWin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.1), this.matGlassBlue);
+    cWin.position.set(-14, 1.8, 85.55);
+    group.add(cWin);
+
+    // Decorative Black/Gold Wrought-Iron Open Gates
+    for (let gSide of [-1, 1]) {
+      const gX = -4 + gSide * 8.5;
+      const ironGate = new THREE.Mesh(new THREE.BoxGeometry(5.0, 3.4, 0.12), this.matStreetlightPole);
+      ironGate.position.set(gX, 1.7, 88);
+      group.add(ironGate);
+    }
   }
 
   /**
-   * 2. Campus Roads & Thoroughfares
-   * (Right-side main black road with yellow divider removed)
+   * 2. Campus Roads & External Public Highway (Matching Updated Campus Reference)
    */
   buildRoads(group) {
-    // East perimeter road removed
+    const roadGroup = new THREE.Group();
+    roadGroup.name = 'external_highway_group';
+
+    // South External Public Highway (Outside campus boundary)
+    // Front boundary wall is at z = 88.
+    // Pedestrian sidewalk outside campus: z = 89 to z = 96.
+    // Highway spans z = 97 to z = 117 (depth 20m, center at z = 107).
+    // Width: 360m (from x = -180 to +180).
+    const roadW = 360;
+    const roadD = 20;
+    const roadZ = 107;
+    const roadY = 0.05;
+
+    // Asphalt Highway Surface (calibrated box at y = 0.05, top surface at y = 0.100m)
+    const roadGeo = new THREE.BoxGeometry(roadW, 0.1, roadD);
+    const roadMesh = new THREE.Mesh(roadGeo, this.matRoad);
+    roadMesh.position.set(0, roadY, roadZ);
+    roadMesh.receiveShadow = true;
+    roadGroup.add(roadMesh);
+
+    // Concrete Curbs along Highway Outer Edges
+    for (let side of [-1, 1]) {
+      const curbGeo = new THREE.BoxGeometry(roadW, 0.25, 0.4);
+      const curb = new THREE.Mesh(curbGeo, this.matConcrete);
+      curb.position.set(0, roadY + 0.12, roadZ + side * (roadD / 2 - 0.2));
+      roadGroup.add(curb);
+    }
+
+    // Paved Entrance Apron connecting SGBIT Main Gate (z = 88) to Highway (z = 97)
+    // Spans x = -16 to x = +8 (width = 24m) matching the main driveway
+    const apronW = 24;
+    const apronD = 9.0;
+    const apronZ = 92.5;
+    const apronGeo = new THREE.BoxGeometry(apronW, 0.10, apronD);
+    const apronMesh = new THREE.Mesh(apronGeo, this.matRoad);
+    apronMesh.position.set(-4, roadY, apronZ);
+    apronMesh.receiveShadow = true;
+    roadGroup.add(apronMesh);
+
+    // Concrete Curbs flanking the Entrance Apron
+    for (let curbX of [-16 - 0.2, 8 + 0.2]) {
+      const aCurb = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, apronD), this.matConcrete);
+      aCurb.position.set(curbX, roadY + 0.10, apronZ);
+      roadGroup.add(aCurb);
+    }
+
+    // Paved Sidewalk flanking Entrance (West & East of the Main Gate Apron)
+    // West Sidewalk: x = -160 to x = -16 (width = 144m, center = -88)
+    const walkWestGeo = new THREE.BoxGeometry(144, 0.12, 7.0);
+    const walkWest = new THREE.Mesh(walkWestGeo, this.matWalkway);
+    walkWest.position.set(-88, roadY + 0.04, 92.5);
+    walkWest.receiveShadow = true;
+    roadGroup.add(walkWest);
+
+    // East Sidewalk: x = +8 to x = +160 (width = 152m, center = 84)
+    const walkEastGeo = new THREE.BoxGeometry(152, 0.12, 7.0);
+    const walkEast = new THREE.Mesh(walkEastGeo, this.matWalkway);
+    walkEast.position.set(84, roadY + 0.04, 92.5);
+    walkEast.receiveShadow = true;
+    roadGroup.add(walkEast);
+
+    // Stable 3D Architectural Highway Markings (Physical boxes with 12mm thickness, zero z-fighting)
+    const markH = 0.012;
+    const markY = roadY + 0.05 + markH / 2; // y = 0.106m (solid physical elevation above asphalt)
+
+    // Yellow Center Median Double Line (Dividing Eastbound & Westbound traffic)
+    // Split cleanly around the pedestrian zebra crosswalk (skipping x = -9 to x = +1)
+    for (let offset of [-0.35, 0.35]) {
+      // West median line (x = -180 to -9, width = 171m)
+      const yLineWest = new THREE.Mesh(new THREE.BoxGeometry(171, markH, 0.20), this.matRoadLineYellow);
+      yLineWest.position.set(-94.5, markY, roadZ + offset);
+      roadGroup.add(yLineWest);
+
+      // East median line (x = +1 to +180, width = 179m)
+      const yLineEast = new THREE.Mesh(new THREE.BoxGeometry(179, markH, 0.20), this.matRoadLineYellow);
+      yLineEast.position.set(90.5, markY, roadZ + offset);
+      roadGroup.add(yLineEast);
+    }
+
+    // White Solid Outer Shoulder Lines (Full road length)
+    for (let side of [-1, 1]) {
+      const whiteEdge = new THREE.Mesh(new THREE.BoxGeometry(roadW, markH, 0.22), this.matRoadLineWhite);
+      whiteEdge.position.set(0, markY, roadZ + side * (roadD / 2 - 1.2));
+      roadGroup.add(whiteEdge);
+    }
+
+    // White Dashed Lane Dividers (4 Lanes total: 2 Eastbound, 2 Westbound)
+    const dashLen = 4.0;
+    const dashGap = 4.0;
+    const totalDashes = Math.floor(roadW / (dashLen + dashGap));
+    const startX = -((totalDashes - 1) * (dashLen + dashGap)) / 2;
+
+    for (let laneOffset of [-5.0, 5.0]) {
+      for (let i = 0; i < totalDashes; i++) {
+        const x = startX + i * (dashLen + dashGap);
+        // Skip dash in zebra crossing zone
+        if (Math.abs(x - (-4)) < 6.0) continue;
+
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(dashLen, markH, 0.18), this.matRoadLineWhite);
+        dash.position.set(x, markY, roadZ + laneOffset);
+        roadGroup.add(dash);
+      }
+    }
+
+    // Pedestrian Zebra Crosswalk directly in front of SGBIT Main Gate (at x = -4, spanning roadD)
+    // Physically raised 15mm with clean non-overlapping bars
+    const crosswalkW = 9.0;
+    const barCount = 14;
+    const barSpacing = (roadD - 2.4) / barCount;
+    const barH = 0.015;
+    const barY = roadY + 0.05 + barH / 2; // y = 0.1075m
+
+    for (let b = 0; b < barCount; b++) {
+      const barZ = (roadZ - roadD / 2 + 1.2) + b * barSpacing + barSpacing / 2;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(crosswalkW, barH, 0.70), this.matRoadLineWhite);
+      bar.position.set(-4, barY, barZ);
+      roadGroup.add(bar);
+    }
+
+    group.add(roadGroup);
   }
 
   /**
@@ -297,48 +585,342 @@ export class EnvironmentBuilder {
   }
 
   /**
-   * 4. Procedural 3D Trees & Vegetation Matching the Updated Map
+   * 4. Dedicated Enclosed Sacred Compound for Temple 1 & Temple 2
+   */
+  buildTempleCompound(group) {
+    const compoundGroup = new THREE.Group();
+    compoundGroup.name = 'temple_compound_precinct';
+
+    // Compound Geometrical Boundaries
+    // Center: x = -56.0, z = 32.5
+    // Width: 32.0m (from x = -72.0 to x = -40.0)
+    // Depth: 22.5m (from z = 21.25 to z = 43.75)
+    const minX = -72.0;
+    const maxX = -40.0;
+    const minZ = 21.25;
+    const maxZ = 43.75;
+    const cWidth = maxX - minX; // 32.0m
+    const cDepth = maxZ - minZ; // 22.5m
+    const midX = (minX + maxX) / 2; // -56.0m
+    const midZ = (minZ + maxZ) / 2; // 32.5m
+
+    // 1. Raised Sacred Sandstone Courtyard Base (Elevated 60mm above lawn)
+    const baseH = 0.06;
+    const baseGeo = new THREE.BoxGeometry(cWidth, baseH, cDepth);
+    const baseMesh = new THREE.Mesh(baseGeo, this.matTemplePaving);
+    baseMesh.position.set(midX, baseH / 2 + 0.01, midZ);
+    baseMesh.receiveShadow = true;
+    compoundGroup.add(baseMesh);
+
+    // Decorative Sandstone Plinth Rim / Kerb
+    const kerbGeo = new THREE.BoxGeometry(cWidth + 0.5, 0.12, cDepth + 0.5);
+    const kerbMesh = new THREE.Mesh(kerbGeo, this.matTempleCoping);
+    kerbMesh.position.set(midX, 0.05, midZ);
+    kerbMesh.receiveShadow = true;
+    compoundGroup.add(kerbMesh);
+
+    // 2. Neat Low Compound Parapet Wall (Height = 1.15m, thickness = 0.35m)
+    const wallH = 1.15;
+    const wallThick = 0.35;
+    const capH = 0.12;
+    const capOverhang = 0.45;
+
+    const createWallSegment = (w, d, px, pz) => {
+      const wGeo = new THREE.BoxGeometry(w, wallH, d);
+      const wMesh = new THREE.Mesh(wGeo, this.matTempleParapet);
+      wMesh.position.set(px, wallH / 2 + 0.06, pz);
+      wMesh.castShadow = true;
+      wMesh.receiveShadow = true;
+      compoundGroup.add(wMesh);
+
+      // Coping Cap with moulded overhang
+      const cGeo = new THREE.BoxGeometry(w > d ? w + 0.2 : capOverhang, capH, d > w ? d + 0.2 : capOverhang);
+      const cMesh = new THREE.Mesh(cGeo, this.matTempleCoping);
+      cMesh.position.set(px, wallH + 0.06 + capH / 2, pz);
+      cMesh.castShadow = true;
+      compoundGroup.add(cMesh);
+    };
+
+    // North Wall (Z = minZ = 21.25)
+    createWallSegment(cWidth, wallThick, midX, minZ);
+
+    // West Wall (X = minX = -72.0)
+    createWallSegment(wallThick, cDepth, minX, midZ);
+
+    // East Wall (X = maxX = -40.0)
+    createWallSegment(wallThick, cDepth, maxX, midZ);
+
+    // South Wall with Grand Torana Entrance Opening
+    // Opening is centered at x = -56.0, width = 6.4m (from -59.2 to -52.8)
+    const gateW = 6.4;
+    const halfGate = gateW / 2;
+    const sLeftW = (midX - halfGate) - minX; // (-59.2) - (-72) = 12.8m
+    const sRightW = maxX - (midX + halfGate); // (-40) - (-52.8) = 12.8m
+    const sLeftX = minX + sLeftW / 2; // -65.6m
+    const sRightX = maxX - sRightW / 2; // -46.4m
+
+    createWallSegment(sLeftW, wallThick, sLeftX, maxZ);
+    createWallSegment(sRightW, wallThick, sRightX, maxZ);
+
+    // 3. Ornate Carved Corner & Wall Intermediate Pillars
+    const pillarH = 1.45;
+    const pillarW = 0.55;
+    const pillarCoords = [
+      { x: minX, z: minZ },
+      { x: maxX, z: minZ },
+      { x: minX, z: maxZ },
+      { x: maxX, z: maxZ },
+      { x: minX, z: midZ },
+      { x: maxX, z: midZ },
+      { x: midX - halfGate, z: maxZ },
+      { x: midX + halfGate, z: maxZ }
+    ];
+
+    pillarCoords.forEach(pos => {
+      const pGeo = new THREE.BoxGeometry(pillarW, pillarH, pillarW);
+      const pMesh = new THREE.Mesh(pGeo, this.matTempleParapet);
+      pMesh.position.set(pos.x, pillarH / 2 + 0.06, pos.z);
+      pMesh.castShadow = true;
+      compoundGroup.add(pMesh);
+
+      // Pyramidal Stone Cap
+      const capGeo = new THREE.ConeGeometry(pillarW * 0.72, 0.35, 4);
+      const cap = new THREE.Mesh(capGeo, this.matTempleCoping);
+      cap.rotation.y = Math.PI / 4;
+      cap.position.set(pos.x, pillarH + 0.06 + 0.175, pos.z);
+      compoundGroup.add(cap);
+
+      // Golden Brass Kalasha Finial Orb
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), this.matTempleBrass);
+      orb.position.set(pos.x, pillarH + 0.06 + 0.40, pos.z);
+      compoundGroup.add(orb);
+    });
+
+    // 4. Temple Compound Entrance Gate (Mahadwara / Torana Arch Portal)
+    const portalPillarH = 3.2;
+    const portalPillarW = 0.75;
+    const gateLeftX = midX - halfGate; // -59.2
+    const gateRightX = midX + halfGate; // -52.8
+
+    for (let gx of [gateLeftX, gateRightX]) {
+      const gp = new THREE.Mesh(new THREE.BoxGeometry(portalPillarW, portalPillarH, portalPillarW), this.matTempleParapet);
+      gp.position.set(gx, portalPillarH / 2 + 0.06, maxZ);
+      gp.castShadow = true;
+      compoundGroup.add(gp);
+
+      const gpCap = new THREE.Mesh(new THREE.BoxGeometry(portalPillarW + 0.25, 0.3, portalPillarW + 0.25), this.matTempleCoping);
+      gpCap.position.set(gx, portalPillarH + 0.06 + 0.15, maxZ);
+      compoundGroup.add(gpCap);
+    }
+
+    // Overhead Torana Architrave / Lintel Beam
+    const lintelSpan = gateW + portalPillarW;
+    const lintelH = 0.55;
+    const lintelD = 0.65;
+    const lintelMesh = new THREE.Mesh(new THREE.BoxGeometry(lintelSpan, lintelH, lintelD), this.matTempleParapet);
+    lintelMesh.position.set(midX, portalPillarH + 0.06 + lintelH / 2, maxZ);
+    lintelMesh.castShadow = true;
+    compoundGroup.add(lintelMesh);
+
+    // Torana Cornice Roof
+    const roofCornice = new THREE.Mesh(new THREE.BoxGeometry(lintelSpan + 0.5, 0.25, lintelD + 0.4), this.matTempleCoping);
+    roofCornice.position.set(midX, portalPillarH + 0.06 + lintelH + 0.125, maxZ);
+    compoundGroup.add(roofCornice);
+
+    // Stepped Miniature Vimana Crest with Central Golden Kalasha on the Gate
+    const vimanaW = 3.6;
+    for (let tier = 0; tier < 3; tier++) {
+      const tw = vimanaW * (1 - tier * 0.25);
+      const th = 0.25;
+      const tMesh = new THREE.Mesh(new THREE.BoxGeometry(tw, th, lintelD * 0.9), tier % 2 === 0 ? this.matTempleCoping : this.matTempleParapet);
+      tMesh.position.set(midX, portalPillarH + 0.06 + lintelH + 0.25 + tier * th + th / 2, maxZ);
+      compoundGroup.add(tMesh);
+    }
+
+    const gateKalasha = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.75, 12), this.matTempleBrass);
+    gateKalasha.position.set(midX, portalPillarH + 0.06 + lintelH + 0.25 + 0.75 + 0.375, maxZ);
+    compoundGroup.add(gateKalasha);
+
+    // Signboard Inscription: "SHREE TEMPLE PRECINCT"
+    const signTex = this.createSignboardTexture('SHREE TEMPLE PRECINCT', 'SACRED SHRINES');
+    if (signTex) {
+      const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.35 });
+      const signMesh = new THREE.Mesh(new THREE.BoxGeometry(lintelSpan * 0.75, lintelH * 0.8, 0.08), signMat);
+      signMesh.position.set(midX, portalPillarH + 0.06 + lintelH / 2, maxZ + lintelD / 2 + 0.04);
+      compoundGroup.add(signMesh);
+    }
+
+    // Traditional Open Wrought-Iron / Brass Gate Wickets
+    for (let side of [-1, 1]) {
+      const gateWicket = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.2, 0.08), this.matStreetlightPole);
+      gateWicket.position.set(midX + side * 1.8, 1.1 + 0.06, maxZ);
+      compoundGroup.add(gateWicket);
+    }
+
+    // 5. Clean Internal Walkways Connecting Entrance to Both Temples
+    // Central Court Way: from Gate (Z = 43.75) to Forecourt Plaza (Z = 39.0)
+    const courtWayW = 4.0;
+    const courtWayGeo = new THREE.BoxGeometry(courtWayW, 0.02, 4.75);
+    const courtWayMat = new THREE.MeshStandardMaterial({ color: 0xede4d4, roughness: 0.55 });
+    const courtWay = new THREE.Mesh(courtWayGeo, courtWayMat);
+    courtWay.position.set(midX, 0.06 + 0.01, 41.375);
+    compoundGroup.add(courtWay);
+
+    // East-West Connecting Promenade linking Entrance to Temple 1 and Temple 2
+    // Connecting x = -64 (Temple 1) across midX (-56) to x = -48 (Temple 2) at Z = 39.0
+    const connWayGeo = new THREE.BoxGeometry(20.0, 0.02, 3.2);
+    const connWay = new THREE.Mesh(connWayGeo, courtWayMat);
+    connWay.position.set(midX, 0.06 + 0.01, 39.0);
+    compoundGroup.add(connWay);
+
+    // Approach paths to temple stairs
+    for (let tx of [-64, -48]) {
+      const stairWayGeo = new THREE.BoxGeometry(4.0, 0.02, 2.0);
+      const stairWay = new THREE.Mesh(stairWayGeo, courtWayMat);
+      stairWay.position.set(tx, 0.06 + 0.01, 37.0);
+      compoundGroup.add(stairWay);
+    }
+
+    // 6. Sacred Tulsi Vrindavan (Planter Pedestal between Temple 1 and Temple 2 at x = -56, z = 32)
+    const vrindavanGroup = new THREE.Group();
+    const vBase = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 1.6), this.matTempleParapet);
+    vBase.position.y = 0.2;
+    vrindavanGroup.add(vBase);
+
+    const vShaft = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 1.1), this.matTempleParapet);
+    vShaft.position.y = 0.4 + 0.4;
+    vrindavanGroup.add(vShaft);
+
+    const vCap = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.25, 1.4), this.matTempleCoping);
+    vCap.position.y = 1.2 + 0.125;
+    vrindavanGroup.add(vCap);
+
+    // Holy Tulsi Bush
+    const tulsiFoliage = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 1), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 }));
+    tulsiFoliage.position.y = 1.45 + 0.45;
+    vrindavanGroup.add(tulsiFoliage);
+
+    // Ceremonial Brass Diya on Tulsi Vrindavan
+    const diya = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.08, 0.15, 12), this.matTempleBrass);
+    diya.position.set(0, 1.45, 0.6);
+    vrindavanGroup.add(diya);
+
+    vrindavanGroup.position.set(midX, 0.06, 32.0);
+    compoundGroup.add(vrindavanGroup);
+
+    // 7. Ceremonial Deepasthambha (Tall Traditional Brass Lamp Pillars)
+    for (let tx of [-64, -48]) {
+      const pillarGroup = new THREE.Group();
+      // Stepped stone base
+      const dBase = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.65, 0.35, 12), this.matTempleParapet);
+      dBase.position.y = 0.175;
+      pillarGroup.add(dBase);
+
+      // Brass shaft with lamp discs
+      const dShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 2.4, 12), this.matTempleBrass);
+      dShaft.position.y = 0.35 + 1.2;
+      pillarGroup.add(dShaft);
+
+      for (let level of [1.0, 1.6, 2.2]) {
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.12, 0.10, 12), this.matTempleBrass);
+        disc.position.y = 0.35 + level;
+        pillarGroup.add(disc);
+      }
+
+      // Top Flame / Pinnacle
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 12), new THREE.MeshStandardMaterial({
+        color: 0xf59e0b,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.8
+      }));
+      flame.position.y = 0.35 + 2.55;
+      pillarGroup.add(flame);
+
+      pillarGroup.position.set(tx, 0.06, 40.2);
+      compoundGroup.add(pillarGroup);
+    }
+
+    // 8. Subtle Landscaping (Flowerbeds along perimeter walls)
+    const flowerColors = [0xf59e0b, 0xf97316, 0xffffff, 0xfacc15];
+    for (let fx = minX + 2.5; fx <= maxX - 2.5; fx += 2.2) {
+      if (Math.abs(fx - midX) < 1.0) continue;
+      const flowerBed = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 8, 8),
+        new THREE.MeshStandardMaterial({ color: flowerColors[Math.abs(Math.round(fx)) % flowerColors.length], roughness: 0.85 })
+      );
+      flowerBed.scale.set(1.4, 0.7, 1.0);
+      flowerBed.position.set(fx, 0.06 + 0.25, minZ + 1.2);
+      compoundGroup.add(flowerBed);
+    }
+
+    // Corner garden planters (NW, NE, SW, SE)
+    const cornerPlanters = [
+      { x: minX + 2.5, z: minZ + 2.5 },
+      { x: maxX - 2.5, z: minZ + 2.5 },
+      { x: minX + 2.5, z: maxZ - 2.5 },
+      { x: maxX - 2.5, z: maxZ - 2.5 }
+    ];
+
+    cornerPlanters.forEach(cp => {
+      const pBox = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.45, 2.4), this.matTempleParapet);
+      pBox.position.set(cp.x, 0.06 + 0.225, cp.z);
+      compoundGroup.add(pBox);
+
+      const pBush = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.85, 1),
+        new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 })
+      );
+      pBush.position.set(cp.x, 0.06 + 0.45 + 0.6, cp.z);
+      compoundGroup.add(pBush);
+    });
+
+    group.add(compoundGroup);
+  }
+
+  /**
+   * 5. Procedural 3D Trees & Vegetation Matching the Updated Map
    */
   buildVegetation(group) {
-    // Tree coordinates strictly positioned in garden lawns flanking walkways (never on paths)
+    // Tree coordinates strictly positioned in garden lawns flanking walkways (zero collisions with buildings or pathways)
     const treeCoords = [
-      // Northern Boundary & Girls Hostel Courtyard
-      { x: -50, z: -108 }, { x: -35, z: -108 }, { x: -20, z: -108 }, { x: -5, z: -108 }, { x: 10, z: -108 },
-      { x: -22, z: -94 }, { x: -32, z: -94 }, { x: -12, z: -94 }, { x: -28, z: -84 }, { x: -16, z: -84 },
-      { x: -68, z: -98 }, { x: -68, z: -82 }, { x: 26, z: -98 }, { x: 26, z: -82 },
+      // North Boundary Grove (Behind Girls Hostel)
+      { x: -130, z: -116 }, { x: -110, z: -116 }, { x: -90, z: -116 }, { x: -70, z: -116 },
+      { x: -50, z: -116 }, { x: -20, z: -116 }, { x: 10, z: -116 }, { x: 40, z: -116 },
+      { x: 70, z: -116 }, { x: 95, z: -116 },
 
-      // Side Residence & Northwest Lawn
-      { x: -94, z: -86 }, { x: -80, z: -86 }, { x: -108, z: -68 }, { x: -80, z: -68 },
-      { x: -94, z: -48 }, { x: -80, z: -48 }, { x: -64, z: -62 },
+      // Northwest Campus Garden (West Wall and North Grove)
+      { x: -136, z: -95 }, { x: -136, z: -80 }, { x: -136, z: -65 },
+      { x: -70, z: -85 }, { x: -70, z: -65 },
 
-      // West Academic & Seminar Garden Lawn (safely east of boulevard)
-      { x: -84, z: -12 }, { x: -84, z: 12 }, { x: -84, z: 28 }, { x: -84, z: 48 },
-      { x: -74, z: -24 }, { x: -74, z: -4 }, { x: -110, z: 66 }, { x: -110, z: 82 },
+      // West Flank (West of Academic, Library, Seminar along boundary)
+      { x: -136, z: -30 }, { x: -136, z: -12 }, { x: -136, z: 10 },
+      { x: -136, z: 32 }, { x: -136, z: 54 }, { x: -136, z: 72 },
 
-      // Twin Temples, Canteen & Office Garden
-      { x: -74, z: 10 }, { x: -48, z: 16 }, { x: -45, z: 28 },
-      { x: -74, z: 34 }, { x: -48, z: 30 }, { x: -52, z: 28 }, { x: -70, z: 49 },
-      { x: -88, z: 70 }, { x: -44, z: 70 }, { x: -90, z: 86 }, { x: -42, z: 86 },
+      // Courtyards between West Academic Buildings
+      { x: -112, z: 10 }, { x: -74, z: 16 }, { x: -112, z: 51 },
 
-      // South Entrance & Parking Boulevard
-      { x: -24, z: 76 }, { x: -24, z: 82 }, { x: 18, z: 76 }, { x: 26, z: 82 },
-      { x: -14, z: 82 }, { x: 14, z: 82 },
+      // Girls Hostel Inner Courtyard Garden (Safe within quadrangle courtyard)
+      { x: -28, z: -88 }, { x: -12, z: -88 },
 
-      // Central Ground Perimeter Tree Ring (Placed safely in perimeter lawns)
-      { x: -48, z: 6 }, { x: -48, z: -8 }, { x: -48, z: -20 }, { x: 18, z: -34 },
-      { x: 38, z: -14 }, { x: 38, z: 24 }, { x: 24, z: 40 }, { x: -28, z: 40 },
+      // RN Shetty Quadrangle Inner Courtyard Garden (Safe within quadrangle courtyard)
+      { x: 74, z: -10 }, { x: 74, z: 5 }, { x: 74, z: 20 },
 
-      // PUC Building & South-East Grove
-      { x: 32, z: 74 }, { x: 42, z: 80 }, { x: 58, z: 80 }, { x: 72, z: 76 },
-      { x: 34, z: 56 }, { x: 68, z: 56 },
+      // Northeast Workshop / Lawn Corner
+      { x: 50, z: -55 }, { x: 70, z: -55 }, { x: 90, z: -55 },
 
-      // RN Shetty Polytechnic Inner Courtyard Garden (Positioned in quadrangle lawn beds)
-      { x: 66, z: -18 }, { x: 66, z: -6 }, { x: 78, z: 6 }, { x: 78, z: 18 },
+      // Sacred Grove Buffer (North of Temple Compound Wall)
+      { x: -64, z: 18 }, { x: -48, z: 18 },
+      { x: -76, z: 32 }, { x: -37, z: 18 },
 
-      // Northeast Workshop & Snehatthi Marg Avenue
-      { x: 56, z: -72 }, { x: 74, z: -66 },
-      { x: 88, z: -58 }, { x: 94, z: -38 }, { x: 98, z: -18 }, { x: 102, z: 4 }, { x: 112, z: 24 },
-      { x: 102, z: 46 }, { x: 114, z: 68 }
+      // South Avenue Trees (Flanking approach from South Cross Promenade)
+      { x: -64, z: 48 }, { x: -48, z: 48 },
+
+      // South Front Gardens (Admin, Seminar, PUC)
+      { x: -130, z: 84 }, { x: -88, z: 84 }, { x: -78, z: 84 }, { x: -50, z: 84 },
+      { x: 42, z: 84 }, { x: 66, z: 84 }, { x: 88, z: 84 },
+
+      // East Boundary Garden (East of RN Shetty Auditorium)
+      { x: 106, z: -30 }, { x: 106, z: -10 }, { x: 106, z: 10 }, { x: 106, z: 30 }
     ];
 
     treeCoords.forEach((coord, i) => {
@@ -349,17 +931,19 @@ export class EnvironmentBuilder {
       group.add(tree);
     });
 
-    // Royal Palm Tree Avenues (Signature SGBIT feature from Physical Scale Model vframe_10.jpg, vframe_15.jpg, vframe_95.jpg)
+    // Royal Palm Tree Avenues (Signature SGBIT feature from updated reference image)
     const palmCoords = [
-      // Flanking Central Entrance Avenue
-      { x: -18, z: 62 }, { x: -18, z: 52 }, { x: -18, z: 42 },
-      { x: 10, z: 62 }, { x: 10, z: 52 }, { x: 10, z: 42 },
-      // Surrounding Administrative Headquarters & Entrance Garden
-      { x: -44, z: 64 }, { x: -44, z: 76 }, { x: -88, z: 64 }, { x: -88, z: 76 },
-      // Sacred Twin Temples Forecourt Garden
-      { x: -56, z: 22 }, { x: -42, z: 36 }, { x: -70, z: 36 },
-      // Sports Pavilion Approach & Ground Corners
-      { x: -28, z: 38 }, { x: 20, z: 38 }, { x: -44, z: -10 }, { x: 34, z: -10 }
+      // Flanking SGBIT Main Gate & South Parking Plaza
+      { x: -34, z: 62 }, { x: -34, z: 72 }, { x: -34, z: 82 },
+      { x: 26, z: 62 }, { x: 26, z: 72 }, { x: 26, z: 82 },
+      { x: -20, z: 86 }, { x: 12, z: 86 },
+
+      // Flanking Sports Pavilion Approach & Grand Promenade Corners
+      { x: -26, z: 38 }, { x: 18, z: 38 },
+      { x: -38, z: 38 }, { x: 48, z: 34 }, { x: -42, z: -24 }, { x: 48, z: -24 },
+
+      // Sacred Temple Palms Framing Outside Compound Corners
+      { x: -75, z: 24 }, { x: -37, z: 24 }
     ];
 
     palmCoords.forEach((coord, i) => {
@@ -368,11 +952,12 @@ export class EnvironmentBuilder {
       group.add(palm);
     });
 
-    // Formal Hedges flanking Pavilion & Office
-    this.createHedgeRow(group, -20, -14, 50, 0); // Flanking pavilion west wall
-    this.createHedgeRow(group, 12, 18, 50, 0);   // Flanking pavilion east wall
-    this.createHedgeRow(group, -94, -82, 86, 0); // Flanking office west lawn
-    this.createHedgeRow(group, -50, -38, 86, 0); // Flanking office east lawn
+    // Formal Hedges around Buildings (Keeping temple compound entrance clear)
+    this.createHedgeRow(group, -70, -42, 17, 0); // North of temple compound
+    this.createHedgeRow(group, -26, -18, 38, 0); // Flanking pavilion west wall
+    this.createHedgeRow(group, 10, 18, 38, 0);   // Flanking pavilion east wall
+    this.createHedgeRow(group, -84, -44, 82, 0); // Flanking office front lawn
+    this.createHedgeRow(group, 36, 72, 82, 0);   // Flanking PUC front lawn
   }
 
   /**
@@ -579,18 +1164,32 @@ export class EnvironmentBuilder {
    */
   buildVehicles(group) {
     const carSlots = [
-      // South Parking Plaza Bays
-      { x: -22, z: 72, rot: 0, color: 0xef4444 }, // Red Sedan
-      { x: -17.5, z: 72, rot: 0, color: 0xffffff }, // White Sedan
-      { x: -13, z: 72, rot: 0, color: 0x1e293b }, // Slate Grey SUV
-      { x: 6, z: 72, rot: 0, color: 0x2563eb }, // Royal Blue Compact
-      { x: 10.5, z: 72, rot: 0, color: 0x64748b }, // Silver Sedan
-      { x: 15, z: 72, rot: 0, color: 0x059669 }, // Emerald Hatchback
-      { x: 19.5, z: 72, rot: 0, color: 0xffffff }, // White Car
-      // Signature Vehicles from Video
-      { x: -38, z: 88, rot: Math.PI / 2, color: 0xeab308 }, // Yellow Sports Car driving along perimeter road (vframe_2.jpg)
-      { x: -10, z: 88, rot: Math.PI / 2, color: 0xef4444 }, // Red Coupe near Main Gate (vframe_15.jpg)
-      { x: -66, z: 79, rot: 0, color: 0xffffff } // White Executive VIP car at Administration stairs (vframe_10.jpg)
+      // SGBIT Parking Plaza Bays (Neat dual rows flanking central driveway matching reference photo)
+      // West Bay Row 1 (z = 66)
+      { x: -22, z: 66, rot: 0, color: 0xef4444 }, // Red Sedan
+      { x: -17, z: 66, rot: 0, color: 0xffffff }, // White Sedan
+      { x: -12, z: 66, rot: 0, color: 0x1e293b }, // Slate Grey SUV
+      // West Bay Row 2 (z = 74)
+      { x: -22, z: 74, rot: 0, color: 0x2563eb }, // Royal Blue Sedan
+      { x: -17, z: 74, rot: 0, color: 0x64748b }, // Silver Compact
+      { x: -12, z: 74, rot: 0, color: 0x059669 }, // Emerald Hatchback
+      // East Bay Row 1 (z = 66)
+      { x: 6, z: 66, rot: 0, color: 0xffffff },  // White Car
+      { x: 11, z: 66, rot: 0, color: 0xd97706 },  // Bronze SUV
+      { x: 16, z: 66, rot: 0, color: 0x1e293b },  // Black Car
+      // East Bay Row 2 (z = 74)
+      { x: 6, z: 74, rot: 0, color: 0xef4444 },  // Red Hatchback
+      { x: 11, z: 74, rot: 0, color: 0x3b82f6 },  // Sky Blue Compact
+      { x: 16, z: 74, rot: 0, color: 0xffffff },  // White Sedan
+
+      // External South Highway Traffic (Driving along public highway outside campus)
+      // Eastbound Lane (z = 102)
+      { x: -70, z: 102, rot: Math.PI / 2, color: 0xffffff },  // White Sedan driving East
+      { x: 45, z: 102, rot: Math.PI / 2, color: 0x1e293b },   // Black SUV driving East
+      // Westbound Lane (z = 112)
+      { x: -20, z: 112, rot: -Math.PI / 2, color: 0xef4444 }, // Red Car driving West
+      { x: 80, z: 112, rot: -Math.PI / 2, color: 0xffffff },  // White Sedan driving West
+      { x: -110, z: 112, rot: -Math.PI / 2, color: 0x1e3a8a } // Navy Blue Car driving West
     ];
 
     carSlots.forEach(slot => {

@@ -339,7 +339,23 @@ export class BuildingBuilder {
         break;
 
       case 'rn_shetty_block':
-        this.buildStandardWing(group, width, depth, height, floors, bldgConfig);
+        this.buildRMShettyBlock(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'chemistry_lab_block':
+        this.buildChemistryLab(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'guest_house_block':
+        this.buildGuestHouse(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'library_block':
+        this.buildLibrary(group, width, depth, height, floors, bldgConfig);
+        break;
+
+      case 'auditorium_hall':
+        this.buildAuditorium(group, width, depth, height, floors, bldgConfig);
         break;
 
       case 'northeast_stepped_block':
@@ -2247,6 +2263,303 @@ export class BuildingBuilder {
     const roof = new THREE.Mesh(roofGeo, this.matRoofWhite);
     roof.position.y = height + 0.2;
     group.add(roof);
+  }
+
+  // =========================================================================
+  // 17. CHEMISTRY LAB (Dedicated Science & Research Laboratories)
+  // =========================================================================
+  buildChemistryLab(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d, 0.6));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWall);
+    body.position.y = height / 2;
+    group.add(body);
+
+    const roof = this.createTerracottaHippedRoof(w, d, 2.4);
+    roof.position.y = height;
+    group.add(roof);
+
+    // Raised Central Roof Ventilation Monitor / Skylight Lantern
+    const monitorW = w * 0.45;
+    const monitorD = d * 0.35;
+    const monitorH = 1.4;
+    const monitorGeo = new THREE.BoxGeometry(monitorW, monitorH, monitorD);
+    const monitor = new THREE.Mesh(monitorGeo, this.matWallWarm);
+    monitor.position.set(0, height + 1.8, 0);
+    group.add(monitor);
+
+    const monitorRoof = this.createTerracottaHippedRoof(monitorW, monitorD, 1.0, 0.3);
+    monitorRoof.position.set(0, height + 1.8 + monitorH / 2, 0);
+    group.add(monitorRoof);
+
+    // 4 Stainless Steel Fume Exhaust Stacks on Roof
+    for (let ex of [-monitorW / 2 + 1.2, monitorW / 2 - 1.2]) {
+      for (let ez of [-monitorD / 2 + 1.0, monitorD / 2 - 1.0]) {
+        const stackGeo = new THREE.CylinderGeometry(0.2, 0.25, 2.2, 10);
+        const stack = new THREE.Mesh(stackGeo, this.matMetal);
+        stack.position.set(ex, height + 2.2, ez);
+        group.add(stack);
+      }
+    }
+
+    this.addFloorDivisions(group, w, d, height, floors);
+
+    // Horizontal Laboratory Ribbon Windows
+    const floorH = height / floors;
+    for (let f = 0; f < floors; f++) {
+      const yPos = f * floorH + floorH * 0.55;
+      for (let zSide of [d / 2 + 0.08, -d / 2 - 0.08]) {
+        const ribbonGeo = new THREE.BoxGeometry(w * 0.88, 1.5, 0.12);
+        const ribbon = new THREE.Mesh(ribbonGeo, this.matGlassBlue);
+        ribbon.position.set(0, yPos, zSide);
+        group.add(ribbon);
+
+        const frameGeo = new THREE.BoxGeometry(w * 0.9, 1.7, 0.08);
+        const frame = new THREE.Mesh(frameGeo, this.matFrame);
+        frame.position.set(0, yPos, zSide * 0.98);
+        group.add(frame);
+      }
+    }
+
+    // Front Entrance Portico with Signboard
+    const porticoW = 9.0;
+    const porticoD = 3.6;
+    const porticoH = 3.6;
+    const porticoZ = d / 2 + porticoD / 2;
+
+    const pRoof = new THREE.Mesh(new THREE.BoxGeometry(porticoW, 0.35, porticoD), this.matRoofTerracotta);
+    pRoof.position.set(0, porticoH, porticoZ);
+    group.add(pRoof);
+
+    for (let px of [-porticoW / 2 + 0.6, porticoW / 2 - 0.6]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, porticoH, 12), this.matWallWarm);
+      col.position.set(px, porticoH / 2, porticoZ + porticoD / 2 - 0.5);
+      group.add(col);
+    }
+
+    const signTexture = this.createSignboardTexture('CHEMISTRY LAB', 'DEPARTMENT OF CHEMICAL SCIENCES');
+    if (signTexture) {
+      const signMat = new THREE.MeshStandardMaterial({ map: signTexture, roughness: 0.35 });
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(porticoW * 0.85, 1.2, 0.15), signMat);
+      sign.position.set(0, porticoH + 0.8, d / 2 + 0.15);
+      group.add(sign);
+    }
+  }
+
+  // =========================================================================
+  // 18. GUEST HOUSE (4-Storey Faculty & VIP Hospitality Residence)
+  // =========================================================================
+  buildGuestHouse(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d, 0.6));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWallBeige);
+    body.position.y = height / 2;
+    group.add(body);
+
+    const roof = this.createTerracottaHippedRoof(w, d, 2.6);
+    roof.position.y = height;
+    group.add(roof);
+
+    const floorH = height / floors;
+    for (let f = 0; f < floors; f++) {
+      const yPos = f * floorH + 0.15;
+
+      const slabGeo = new THREE.BoxGeometry(w * 0.85, 0.25, 1.6);
+      const slab = new THREE.Mesh(slabGeo, this.matWall);
+      slab.position.set(0, yPos, d / 2 + 0.8);
+      group.add(slab);
+
+      const railGeo = new THREE.BoxGeometry(w * 0.85, 0.95, 0.08);
+      const rail = new THREE.Mesh(railGeo, this.matFrame);
+      rail.position.set(0, yPos + 0.55, d / 2 + 1.55);
+      group.add(rail);
+
+      const doorCount = 4;
+      const doorSpacing = (w * 0.75) / doorCount;
+      for (let i = 0; i < doorCount; i++) {
+        const dx = -((doorCount - 1) * doorSpacing) / 2 + i * doorSpacing;
+        const winGeo = new THREE.BoxGeometry(1.8, 2.2, 0.1);
+        const win = new THREE.Mesh(winGeo, this.matGlassBlue);
+        win.position.set(dx, yPos + 1.2, d / 2 + 0.06);
+        group.add(win);
+      }
+    }
+
+    this.addWindowArrays(group, w, d, height, floors);
+
+    const porticoW = 7.5;
+    const porticoD = 3.6;
+    const porticoH = 3.8;
+    const pRoof = new THREE.Mesh(new THREE.BoxGeometry(porticoW, 0.35, porticoD), this.matRoofTerracotta);
+    pRoof.position.set(0, porticoH, d / 2 + 1.6 + porticoD / 2);
+    group.add(pRoof);
+
+    for (let px of [-porticoW / 2 + 0.5, porticoW / 2 - 0.5]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, porticoH, 12), this.matWallWarm);
+      col.position.set(px, porticoH / 2, d / 2 + 1.6 + porticoD - 0.5);
+      group.add(col);
+    }
+
+    const signTexture = this.createSignboardTexture('SGBIT GUEST HOUSE', 'FACULTY & VIP EXECUTIVE SUITES');
+    if (signTexture) {
+      const signMat = new THREE.MeshStandardMaterial({ map: signTexture, roughness: 0.35 });
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(porticoW * 0.85, 1.2, 0.15), signMat);
+      sign.position.set(0, porticoH + 0.8, d / 2 + 1.6 + 0.1);
+      group.add(sign);
+    }
+  }
+
+  // =========================================================================
+  // 19. LIBRARY (3-Storey Central Knowledge & Digital Repository)
+  // =========================================================================
+  buildLibrary(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d, 0.6));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWall);
+    body.position.y = height / 2;
+    group.add(body);
+
+    const roof = this.createTerracottaHippedRoof(w, d, 2.6);
+    roof.position.y = height;
+    group.add(roof);
+
+    const cupolaW = w * 0.3;
+    const cupolaD = d * 0.3;
+    const cupolaH = 1.6;
+    const cupola = new THREE.Mesh(new THREE.BoxGeometry(cupolaW, cupolaH, cupolaD), this.matGlassBlue);
+    cupola.position.set(0, height + 2.0, 0);
+    group.add(cupola);
+
+    const cupolaRoof = this.createTerracottaHippedRoof(cupolaW, cupolaD, 1.2, 0.3);
+    cupolaRoof.position.set(0, height + 2.0 + cupolaH / 2, 0);
+    group.add(cupolaRoof);
+
+    this.addFloorDivisions(group, w, d, height, floors);
+    this.addWindowArrays(group, w, d, height, floors);
+
+    // Grand Entrance Portico facing East (towards central promenade)
+    const porticoW = 12.0;
+    const porticoD = 4.2;
+    const porticoH = 4.8;
+    const porticoX = w / 2 + porticoD / 2;
+
+    const pRoof = new THREE.Mesh(new THREE.BoxGeometry(porticoD, 0.4, porticoW), this.matRoofTerracotta);
+    pRoof.position.set(porticoX, porticoH, 0);
+    group.add(pRoof);
+
+    for (let pz of [-porticoW / 2 + 1.0, -porticoW / 6, porticoW / 6, porticoW / 2 - 1.0]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, porticoH, 16), this.matWallWarm);
+      col.position.set(porticoX + porticoD / 2 - 0.6, porticoH / 2, pz);
+      group.add(col);
+    }
+
+    const stepsCount = 5;
+    for (let s = 0; s < stepsCount; s++) {
+      const stepW = porticoW + (stepsCount - s) * 0.4;
+      const stepGeo = new THREE.BoxGeometry(0.5, 0.18, stepW);
+      const step = new THREE.Mesh(stepGeo, this.matConcrete);
+      step.position.set(porticoX + porticoD / 2 + s * 0.4, (stepsCount - s) * 0.12, 0);
+      group.add(step);
+    }
+
+    const signTexture = this.createSignboardTexture('CENTRAL LIBRARY', 'DIGITAL KNOWLEDGE & RESEARCH REPOSITORY');
+    if (signTexture) {
+      const signMat = new THREE.MeshStandardMaterial({ map: signTexture, roughness: 0.35 });
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.3, porticoW * 0.8), signMat);
+      sign.rotation.y = -Math.PI / 2;
+      sign.position.set(w / 2 + 0.15, porticoH + 1.2, 0);
+      group.add(sign);
+    }
+  }
+
+  // =========================================================================
+  // 20. AUDITORIUM (Campus Conference & Cultural Hall)
+  // =========================================================================
+  buildAuditorium(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d, 0.6));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWallWarm);
+    body.position.y = height / 2;
+    group.add(body);
+
+    const roof = this.createTerracottaHippedRoof(w, d, 2.4);
+    roof.position.y = height;
+    group.add(roof);
+
+    const porticoW = 9.0;
+    const porticoD = 3.6;
+    const porticoH = 4.0;
+    const porticoZ = d / 2 + porticoD / 2;
+
+    const pRoof = new THREE.Mesh(new THREE.BoxGeometry(porticoW, 0.35, porticoD), this.matRoofTerracotta);
+    pRoof.position.set(0, porticoH, porticoZ);
+    group.add(pRoof);
+
+    for (let px of [-porticoW / 2 + 0.6, porticoW / 2 - 0.6]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, porticoH, 12), this.matWall);
+      col.position.set(px, porticoH / 2, porticoZ + porticoD / 2 - 0.5);
+      group.add(col);
+    }
+
+    const door = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.8, 0.15), this.matDoorWood || this.matFrame);
+    door.position.set(0, 1.4, d / 2 + 0.08);
+    group.add(door);
+
+    const signTexture = this.createSignboardTexture('CAMPUS AUDITORIUM', 'CONVOCATION & CULTURAL ARENA');
+    if (signTexture) {
+      const signMat = new THREE.MeshStandardMaterial({ map: signTexture, roughness: 0.35 });
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(porticoW * 0.85, 1.2, 0.15), signMat);
+      sign.position.set(0, porticoH + 0.9, d / 2 + 0.15);
+      group.add(sign);
+    }
+
+    this.addWindowArrays(group, w, d, height, floors);
+  }
+
+  // =========================================================================
+  // 21. R.M. SHETTY BLOCK (3-Storey Polytechnic & Academic Wing)
+  // =========================================================================
+  buildRMShettyBlock(group, w, d, height, floors, config) {
+    group.add(this.createPlinth(w, d, 0.6));
+
+    const bodyGeo = new THREE.BoxGeometry(w, height, d);
+    const body = new THREE.Mesh(bodyGeo, this.matWall);
+    body.position.y = height / 2;
+    group.add(body);
+
+    const roof = this.createTerracottaHippedRoof(w, d, 2.4);
+    roof.position.y = height;
+    group.add(roof);
+
+    this.addFloorDivisions(group, w, d, height, floors);
+    this.addWindowArrays(group, w, d, height, floors);
+
+    const porticoW = 10.0;
+    const porticoD = 3.6;
+    const porticoH = 3.8;
+    const porticoZ = d / 2 + porticoD / 2;
+
+    const pRoof = new THREE.Mesh(new THREE.BoxGeometry(porticoW, 0.35, porticoD), this.matRoofTerracotta);
+    pRoof.position.set(0, porticoH, porticoZ);
+    group.add(pRoof);
+
+    for (let px of [-porticoW / 2 + 0.6, porticoW / 2 - 0.6]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, porticoH, 12), this.matWallWarm);
+      col.position.set(px, porticoH / 2, porticoZ + porticoD / 2 - 0.5);
+      group.add(col);
+    }
+
+    const signTexture = this.createSignboardTexture('R.M. SHETTY BLOCK', 'POLYTECHNIC & VOCATIONAL SCIENCES');
+    if (signTexture) {
+      const signMat = new THREE.MeshStandardMaterial({ map: signTexture, roughness: 0.35 });
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(porticoW * 0.85, 1.2, 0.15), signMat);
+      sign.position.set(0, porticoH + 0.8, d / 2 + 0.15);
+      group.add(sign);
+    }
   }
 
   buildStandardWing(group, w, d, height, floors, config) {
