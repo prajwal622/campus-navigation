@@ -4,6 +4,7 @@ import { BuildingBuilder } from './buildingBuilder.js';
 import { EnvironmentBuilder } from './environmentBuilder.js';
 import { PathVisualizer3D } from './pathVisualizer3D.js';
 import { CameraController } from './cameraController.js';
+import { WalkingAvatar } from './WalkingAvatar.js';
 
 export class Campus3D {
   constructor(canvasContainer, callbacks = {}) {
@@ -36,6 +37,8 @@ export class Campus3D {
     this.sunLight = null;
     this.ambientLight = null;
     this.hemiLight = null;
+    /** PointLights at each lamp post — enabled in night mode */
+    this.streetPointLights = [];
 
     this.init();
   }
@@ -79,12 +82,37 @@ export class Campus3D {
     // 7. Generate 3D Campus World
     this.buildWorld();
 
+    // 7b. Add night-mode PointLights at each lamp post (off by default)
+    this.setupStreetlightPointLights();
+
+    // 8b. Walking Avatar (created after scene is built)
+    this.avatar = new WalkingAvatar(this.scene, this.camera, this.cameraController);
+
     // 8. Event Listeners
     this.initEvents();
 
     // 9. Start Render Loop
     this.animate = this.animate.bind(this);
     requestAnimationFrame(this.animate);
+  }
+
+  setupStreetlightPointLights() {
+    const positions = this.environmentBuilder.streetlightPositions;
+    if (!positions || positions.length === 0) return;
+
+    // Limit total PointLights to 12 for GPU performance (pick a representative spread)
+    // Pick every other lamp post up to 12
+    const stride = Math.max(1, Math.ceil(positions.length / 12));
+    const chosen = positions.filter((_, i) => i % stride === 0).slice(0, 12);
+
+    chosen.forEach(pos => {
+      const pl = new THREE.PointLight(0xfef9c3, 0, 16, 2);
+      pl.position.set(pos.x, pos.y, pos.z);
+      pl.castShadow = false; // off for performance
+      pl.visible = false;
+      this.scene.add(pl);
+      this.streetPointLights.push(pl);
+    });
   }
 
   setupLighting() {
@@ -140,6 +168,105 @@ export class Campus3D {
 
     // D. 3D Floating Architectural Building Labels
     this.createBuildingLabels();
+
+    // E. "You Are Here" animated beacon at main entrance gate
+    this.createYouAreHereBeacon(-4, 0, 88);
+  }
+
+  createYouAreHereBeacon(x, y, z) {
+    this.beaconGroup = new THREE.Group();
+    this.beaconGroup.name = 'you_are_here_beacon';
+
+    // Pulsing ground ring
+    const ringGeo = new THREE.RingGeometry(1.8, 2.8, 36);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.7,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, 0.12, z);
+    this.beaconGroup.add(ring);
+
+    // Outer faint halo ring
+    const haloGeo = new THREE.RingGeometry(3.5, 4.5, 36);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.22,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const halo = new THREE.Mesh(haloGeo, haloMat);
+    halo.rotation.x = -Math.PI / 2;
+    halo.position.set(x, 0.08, z);
+    this.beaconGroup.add(halo);
+
+    // Center dot
+    const dotGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.12, 24);
+    const dotMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 1.5,
+      roughness: 0.1
+    });
+    const dot = new THREE.Mesh(dotGeo, dotMat);
+    dot.position.set(x, 0.1, z);
+    this.beaconGroup.add(dot);
+
+    // Vertical beam line
+    const beamPoints = [
+      new THREE.Vector3(x, 0.2, z),
+      new THREE.Vector3(x, 10, z)
+    ];
+    const beamGeo = new THREE.BufferGeometry().setFromPoints(beamPoints);
+    const beamMat = new THREE.LineBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.35
+    });
+    const beam = new THREE.Line(beamGeo, beamMat);
+    this.beaconGroup.add(beam);
+
+    // "YOU ARE HERE" label sprite
+    const labelCanvas = document.createElement('canvas');
+    labelCanvas.width = 320;
+    labelCanvas.height = 80;
+    const lctx = labelCanvas.getContext('2d');
+
+    // Pill background
+    lctx.beginPath();
+    lctx.roundRect(4, 4, 312, 72, 16);
+    lctx.fillStyle = 'rgba(14, 165, 233, 0.90)';
+    lctx.fill();
+
+    lctx.fillStyle = '#ffffff';
+    lctx.font = 'bold 26px Outfit, Inter, sans-serif';
+    lctx.textAlign = 'center';
+    lctx.textBaseline = 'middle';
+    lctx.fillText('📍 YOU ARE HERE', 160, 36);
+
+    const labelTex = new THREE.CanvasTexture(labelCanvas);
+    labelTex.minFilter = THREE.LinearFilter;
+    const labelSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: labelTex,
+      transparent: true,
+      depthTest: true
+    }));
+    labelSprite.scale.set(12, 3, 1);
+    labelSprite.position.set(x, 12, z);
+    this.beaconGroup.add(labelSprite);
+
+    // Store references for animation
+    this._beaconRing  = ring;
+    this._beaconHalo  = halo;
+    this._beaconLabel = labelSprite;
+    this._beaconDot   = dot;
+
+    this.scene.add(this.beaconGroup);
   }
 
   createBuildingLabels() {
@@ -287,15 +414,24 @@ export class Campus3D {
       this.checkHover();
     });
 
-    // Pointer up for reliable building selection without accidental zoom on drag
+    // Pointer up for reliable building selection and smooth click-to-zoom
+    let lastSelectTime = 0;
     this.renderer.domElement.addEventListener('pointerup', (e) => {
+      // Ensure click was on the canvas itself, not bubbled from any UI element
+      if (e.target !== this.renderer.domElement) return;
+
       const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
       const elapsed = performance.now() - pointerDownTime;
 
-      // Ignore camera drag (orbit/pan) operations
+      // Ignore camera drag (orbit/pan) operations or prolonged presses
       if (isPointerDragging || dist > 6 || elapsed > 450) {
         return;
       }
+
+      // Debounce rapid double-clicks / synthetic duplicate events
+      const now = performance.now();
+      if (now - lastSelectTime < 220) return;
+      lastSelectTime = now;
 
       const rect = this.renderer.domElement.getBoundingClientRect();
       this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -308,15 +444,32 @@ export class Campus3D {
         const hit = intersects[0];
         const bldgId = hit.object.userData.buildingId;
         if (bldgId) {
-          // Select building WITHOUT camera zoom
-          this.selectBuilding(bldgId, false);
+          // If this building is already selected and transitioning, ignore redundant click
+          if (this.selectedBuildingId === bldgId && this.cameraController.isTransitioning) {
+            return;
+          }
+          // Deliberate click on building: smoothly zoom camera and open inspector
+          this.selectBuilding(bldgId, true);
+        }
+      } else {
+        // Clicking empty ground: MUST NOT trigger camera zoom
+        // If a building was selected, clear highlight and close inspector panel
+        if (this.selectedBuildingId) {
+          this.clearSelection();
+          if (this.callbacks.onBuildingDeselect) {
+            this.callbacks.onBuildingDeselect();
+          }
         }
       }
     });
 
-    // Prevent default click from triggering unwanted actions
+    // Prevent default click and double click from triggering unwanted actions
     this.renderer.domElement.addEventListener('click', (e) => {
       e.preventDefault();
+    });
+    this.renderer.domElement.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
     });
   }
 
@@ -340,7 +493,7 @@ export class Campus3D {
     }
   }
 
-  selectBuilding(buildingId, focusCamera = false) {
+  selectBuilding(buildingId, focusCamera = true) {
     this.selectedBuildingId = buildingId;
     const bldgConfig = BUILDINGS_3D.find(b => b.id === buildingId);
 
@@ -351,10 +504,15 @@ export class Campus3D {
 
     // Position and scale selection bounding wireframe
     const bldgGroup = this.buildingGroups.get(buildingId);
+    let center = new THREE.Vector3(bldgConfig.position.x, 0, bldgConfig.position.z);
+    let size = new THREE.Vector3(
+      bldgConfig.dimensions ? bldgConfig.dimensions.width : 30,
+      bldgConfig.height || 14,
+      bldgConfig.dimensions ? bldgConfig.dimensions.depth : 30
+    );
+
     if (bldgGroup) {
       const box = new THREE.Box3().setFromObject(bldgGroup);
-      const size = new THREE.Vector3();
-      const center = new THREE.Vector3();
       box.getSize(size);
       box.getCenter(center);
 
@@ -363,9 +521,14 @@ export class Campus3D {
       this.selectionHighlight.visible = true;
     }
 
-    // Camera Focus ONLY if explicitly requested (never automatic on click)
+    // Smooth camera focus with dimension-tailored zoom distance
     if (focusCamera) {
-      this.cameraController.focusOnBuilding(bldgConfig.position, bldgConfig.height);
+      this.cameraController.focusOnBuilding(
+        center,
+        { width: size.x, depth: size.z },
+        size.y,
+        true
+      );
     }
 
     if (this.callbacks.onBuildingSelect) {
@@ -387,6 +550,24 @@ export class Campus3D {
 
   clearRoute() {
     this.pathVisualizer.clearRoute();
+    if (this.avatar) this.avatar.stop();
+  }
+
+  /**
+   * Start animated walking avatar traversing the current route.
+   * @param {Object} opts - { speed, followCamera }
+   */
+  startAvatarWalk(opts = {}) {
+    if (!this.pathVisualizer.curve) return;
+    if (this.avatar) {
+      this.avatar.setSpeed(opts.speed || 1.0);
+      this.avatar.setFollowCamera(opts.followCamera || false);
+      this.avatar.startWalking(this.pathVisualizer.curve);
+    }
+  }
+
+  stopAvatarWalk() {
+    if (this.avatar) this.avatar.stop();
   }
 
   /**
@@ -405,6 +586,8 @@ export class Campus3D {
       this.sunLight.color.setHex(0xfffbeb);
       this.sunLight.intensity = 1.4;
       this.renderer.toneMappingExposure = 1.1;
+      // Day: street lamps OFF
+      this.streetPointLights.forEach(pl => { pl.visible = false; pl.intensity = 0; });
     } else if (mode === 'sunset') {
       this.scene.background.setHex(0xfdba74); // Warm sunset orange
       this.scene.fog.color.setHex(0xfdba74);
@@ -414,6 +597,8 @@ export class Campus3D {
       this.sunLight.intensity = 1.8;
       this.sunLight.position.set(-160, 45, 120);
       this.renderer.toneMappingExposure = 1.2;
+      // Sunset: street lamps at low warm glow
+      this.streetPointLights.forEach(pl => { pl.visible = true; pl.intensity = 0.5; pl.color.setHex(0xfde68a); });
     } else if (mode === 'night') {
       this.scene.background.setHex(0x090d16); // Deep midnight blue
       this.scene.fog.color.setHex(0x090d16);
@@ -424,23 +609,45 @@ export class Campus3D {
       this.sunLight.color.setHex(0x60a5fa);
       this.sunLight.intensity = 0.35;
       this.renderer.toneMappingExposure = 1.4;
+      // Night: street lamps ON with warm amber glow
+      this.streetPointLights.forEach(pl => { pl.visible = true; pl.intensity = 1.8; pl.color.setHex(0xfef9c3); });
     }
   }
 
   animate() {
     requestAnimationFrame(this.animate);
     const delta = this.clock.getDelta();
+    const elapsed = this.clock.getElapsedTime();
 
     // Update camera controller & path ribbon animations
     this.cameraController.update(delta);
     this.pathVisualizer.update(delta);
 
+    // Update walking avatar
+    if (this.avatar) this.avatar.update(delta, elapsed);
+
     // Pulse selection box
     if (this.selectionHighlight && this.selectionHighlight.visible) {
-      const pulse = 0.6 + Math.sin(this.clock.getElapsedTime() * 4) * 0.25;
+      const pulse = 0.6 + Math.sin(elapsed * 4) * 0.25;
       this.selectionHighlight.material.opacity = pulse;
     }
 
+    // Animate "You Are Here" beacon
+    if (this._beaconRing) {
+      // Inner ring pulses opacity
+      const pulse = 0.4 + Math.abs(Math.sin(elapsed * 2.2)) * 0.45;
+      this._beaconRing.material.opacity = pulse;
+      // Outer halo expands and fades
+      const haloPulse = 0.08 + Math.abs(Math.sin(elapsed * 2.2 - 0.4)) * 0.18;
+      this._beaconHalo.material.opacity = haloPulse;
+      // Slowly rotate rings for a radar sweep effect
+      this._beaconRing.rotation.z = elapsed * 0.8;
+      this._beaconHalo.rotation.z = -elapsed * 0.5;
+    }
+
     this.renderer.render(this.scene, this.camera);
+
+    // Post-render hook (minimap, etc.)
+    if (this.onAfterRender) this.onAfterRender();
   }
 }

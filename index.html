@@ -7,14 +7,14 @@
   <meta name="description" content="Explore SG Balekundri Institute of Technology in interactive real-time 3D architecture with procedural buildings, campus walkways, and 3D navigation." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2310b981'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>" />
   
-  <!-- Modern Google Fonts (Apple SF Pro Alternative: Plus Jakarta Sans & Inter) -->
+  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
   
   <link rel="stylesheet" href="/src/styles/main.css" />
 </head>
-<body class="theme-3d">
+<body>
   <div id="app-3d-root" class="app-3d-root">
     <!-- Fullscreen 3D WebGL Canvas Container -->
     <div id="canvas-container-3d" class="canvas-container-3d"></div>
@@ -43,15 +43,23 @@
 
         <!-- Top Actions -->
         <div class="hud-top-actions">
-          <button id="btn-toggle-labels" class="hud-btn-glass" title="Toggle 3D Building Labels">
-            <span>🏷️ Labels</span>
+          <button id="btn-toggle-labels" class="hud-btn-glass" title="Toggle 3D Building Labels (L)">    
+            <span>Labels</span>
           </button>
-          <button id="btn-toggle-route-widget" class="hud-btn-primary" title="Plan Walking Route">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+          <button id="btn-toggle-route-widget" class="hud-btn-primary" title="Plan Walking Route (P)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
             <span>Plan Route</span>
           </button>
-          <button id="btn-toggle-lighting" class="hud-btn-glass" title="Toggle Day/Sunset/Night Lighting">
-            <span>☀️ Day</span>
+          <!-- Day / Night theme toggle -->
+          <button id="btn-theme-toggle" title="Toggle Day / Night Mode (N)" aria-label="Toggle theme">
+            <!-- Moon icon shown in night mode -->
+            <svg id="theme-icon-moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <!-- Sun icon shown in day mode -->
+            <svg id="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+          <!-- Keyboard shortcuts help button -->
+          <button id="btn-shortcuts-help" title="Keyboard Shortcuts (?)" aria-label="Show keyboard shortcuts">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           </button>
         </div>
       </div>
@@ -91,7 +99,17 @@
           <span>Start Route Here</span>
         </button>
       </div>
+
+      <!-- View Floor Plan Button -->
+      <button id="btn-view-floor-plan" class="btn-floor-plan">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="1"/>
+          <path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>
+        </svg>
+        <span>View Floor Plan</span>
+      </button>
     </aside>
+
 
     <!-- Floating 3D Route Planner Card (Collapsible) -->
     <div id="route-widget-card" class="route-widget-card">
@@ -137,26 +155,257 @@
 
       <div id="route-alert-msg" class="route-alert-msg" style="display: none;"></div>
 
+      <!-- ══ Animated Avatar Walk Controls ═══════════════════════════════ -->
+      <div id="avatar-walk-controls" class="avatar-walk-controls" style="display:none;">
+        <div class="avatar-walk-header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 7v6l-3 4"/><path d="M12 13l3 4"/><path d="M10 10H7"/><path d="M17 10h-3"/></svg>
+          <span>Walk Simulation</span>
+        </div>
+
+        <!-- Play / Pause & restart row -->
+        <div class="avatar-btn-row">
+          <button id="btn-avatar-play" class="avatar-btn avatar-btn-play" title="Start walking simulation">
+            <svg id="avatar-play-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+            <svg id="avatar-pause-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            <span id="avatar-play-label">Walk Route</span>
+          </button>
+          <button id="btn-avatar-restart" class="avatar-btn avatar-btn-secondary" title="Restart walk from beginning">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.95"/></svg>
+          </button>
+          <button id="btn-avatar-follow" class="avatar-btn avatar-btn-secondary" title="Toggle camera follow mode">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M2 12C2 12 5 5 12 5s10 7 10 7-3 7-10 7S2 12 2 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Speed slider -->
+        <div class="avatar-speed-row">
+          <span class="avatar-speed-label">Speed</span>
+          <div class="avatar-speed-pills">
+            <button class="avatar-speed-pill" data-speed="0.5">0.5×</button>
+            <button class="avatar-speed-pill active" data-speed="1">1×</button>
+            <button class="avatar-speed-pill" data-speed="2">2×</button>
+            <button class="avatar-speed-pill" data-speed="4">4×</button>
+          </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="avatar-progress-wrap">
+          <div id="avatar-progress-bar" class="avatar-progress-bar"></div>
+        </div>
+        <div id="avatar-status-text" class="avatar-status-text">Ready to walk</div>
+      </div>
+
       <!-- Turn by Turn Walkway Instructions -->
       <div id="route-steps-3d-list" class="route-steps-3d-list"></div>
     </div>
 
-    <!-- Floating Camera View Controls (Bottom Right) -->
+    <!-- ══ Keyboard Shortcuts Modal ══════════════════════════════════ -->
+    <div id="shortcuts-modal" class="shortcuts-modal" aria-modal="true" role="dialog" aria-label="Keyboard Shortcuts" style="display:none;">
+      <div class="shortcuts-modal-card">
+        <div class="shortcuts-modal-header">
+          <span class="shortcuts-modal-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M10 14h4"/></svg>
+            Keyboard Shortcuts
+          </span>
+          <button id="btn-close-shortcuts" class="btn-close-round" aria-label="Close">✕</button>
+        </div>
+        <div class="shortcuts-grid">
+          <div class="shortcut-row"><kbd>1</kbd><span>Overview camera</span></div>
+          <div class="shortcut-row"><kbd>2</kbd><span>Ground level view</span></div>
+          <div class="shortcut-row"><kbd>3</kbd><span>Site plan (top view)</span></div>
+          <div class="shortcut-row"><kbd>R</kbd><span>Reset camera</span></div>
+          <div class="shortcut-row"><kbd>N</kbd><span>Toggle day / night</span></div>
+          <div class="shortcut-row"><kbd>L</kbd><span>Toggle building labels</span></div>
+          <div class="shortcut-row"><kbd>M</kbd><span>Toggle minimap</span></div>
+          <div class="shortcut-row"><kbd>/</kbd><span>Focus search bar</span></div>
+          <div class="shortcut-row"><kbd>Esc</kbd><span>Close panels / clear</span></div>
+          <div class="shortcut-row"><kbd>?</kbd><span>Show this help</span></div>
+        </div>
+        <div class="shortcuts-footer">
+          <span>Left drag = Orbit &nbsp;·&nbsp; Right drag = Pan &nbsp;·&nbsp; Scroll / Pinch = Zoom</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Camera View Controls (Bottom Centre) -->
     <div class="hud-camera-controls">
       <button id="btn-view-overview" class="cam-btn active" title="Campus Overview (Isometric)">
-        <span>🏛️ Overview</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+        <span>Overview</span>
       </button>
       <button id="btn-view-ground" class="cam-btn" title="Eye-level Ground Perspective">
-        <span>🚶 Ground</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+        <span>Ground</span>
       </button>
       <button id="btn-view-top" class="cam-btn" title="Site Plan (Top View)">
-        <span>📐 Site Plan</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/></svg>
+        <span>Site Plan</span>
       </button>
       <button id="btn-view-reset" class="cam-btn reset" title="Reset Camera View">
-        <span>⟲ Reset</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.95"/></svg>
+        <span>Reset</span>
       </button>
     </div>
   </div>
+
+    <!-- ══ MOBILE SEARCH BAR (pinned below top bar on small screens) ═══════ -->
+    <div class="mobile-search-bar">
+      <div class="search-input-box" style="border-radius: 12px; background: var(--bg-surface);">
+        <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" id="mobile-search-input" placeholder="Search buildings, labs..." autocomplete="off" />
+      </div>
+      <div id="mobile-search-dropdown" class="search-results-dropdown" style="top: calc(100% + 6px);"></div>
+    </div>
+
+    <!-- ══ MOBILE BOTTOM NAV BAR ════════════════════════════════════════════ -->
+    <nav class="mobile-bottom-nav" aria-label="Camera views">
+      <button id="mob-btn-overview" class="mobile-nav-btn active" title="Overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+        <span class="mobile-nav-label">Overview</span>
+      </button>
+      <button id="mob-btn-ground" class="mobile-nav-btn" title="Ground View">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+        <span class="mobile-nav-label">Ground</span>
+      </button>
+      <button id="mob-btn-siteplan" class="mobile-nav-btn" title="Site Plan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/></svg>
+        <span class="mobile-nav-label">Site Plan</span>
+      </button>
+      <button id="mob-btn-route" class="mobile-nav-btn" title="Plan Route">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+        <span class="mobile-nav-label">Route</span>
+      </button>
+      <button id="mob-btn-labels" class="mobile-nav-btn" title="Toggle Labels">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        <span class="mobile-nav-label">Labels</span>
+      </button>
+    </nav>
+
+    <!-- ══ MOBILE BOTTOM SHEET DRAWER ═══════════════════════════════════════ -->
+    <div id="mobile-drawer-scrim" class="mobile-drawer-scrim" aria-hidden="true"></div>
+    <div id="mobile-bottom-drawer" class="mobile-bottom-drawer" role="dialog" aria-modal="true" aria-label="Campus Navigation Panel">
+
+      <!-- Drag handle -->
+      <div class="mobile-drawer-handle" id="mobile-drawer-handle" role="presentation">
+        <div class="mobile-drawer-handle-pill"></div>
+      </div>
+
+      <!-- Drawer header -->
+      <div class="mobile-drawer-header">
+        <div class="mobile-drawer-title" id="mobile-drawer-title-text">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+          Campus Navigation
+        </div>
+        <button id="btn-mobile-drawer-close" class="btn-mobile-drawer-close" aria-label="Close Panel">✕</button>
+      </div>
+
+      <!-- Tabs: Route | Inspector -->
+      <div class="mobile-drawer-tabs" role="tablist">
+        <button id="mob-tab-route" class="mobile-drawer-tab active" role="tab" aria-selected="true" aria-controls="mob-panel-route">🧭 Route Planner</button>
+        <button id="mob-tab-inspector" class="mobile-drawer-tab" role="tab" aria-selected="false" aria-controls="mob-panel-inspector">🏛 Building Info</button>
+      </div>
+
+      <!-- Scrollable body -->
+      <div class="mobile-drawer-body">
+
+        <!-- Tab Panel: Route Planner -->
+        <div id="mob-panel-route" class="mobile-tab-panel active" role="tabpanel" aria-labelledby="mob-tab-route">
+          <!-- Route inputs -->
+          <div class="route-inputs-stack" style="margin-bottom:12px;">
+            <div class="route-input-line">
+              <span class="route-pin-badge start">A</span>
+              <select id="mob-route-start" class="route-select"><option value="">-- Choose Start Location --</option></select>
+            </div>
+            <div class="route-swap-divider">
+              <button id="mob-btn-swap" class="btn-swap-mini" title="Swap">⇄</button>
+            </div>
+            <div class="route-input-line">
+              <span class="route-pin-badge dest">B</span>
+              <select id="mob-route-dest" class="route-select"><option value="">-- Choose Destination --</option></select>
+            </div>
+          </div>
+
+          <!-- Route metrics -->
+          <div id="mob-route-metrics" class="route-metrics-box" style="display:none; margin-bottom:10px;">
+            <div class="metric-col">
+              <span class="metric-caption">Walking Distance</span>
+              <span id="mob-route-dist" class="metric-figure">—</span>
+            </div>
+            <div class="metric-col">
+              <span class="metric-caption">Est. Walk Time</span>
+              <span id="mob-route-time" class="metric-figure green">—</span>
+            </div>
+          </div>
+
+          <!-- Alert message -->
+          <div id="mob-route-alert" class="route-alert-msg" style="display:none;"></div>
+
+          <!-- Avatar walk controls (mobile) -->
+          <div id="mob-avatar-controls" class="avatar-walk-controls" style="display:none; margin-bottom:12px;">
+            <div class="avatar-walk-header">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 7v6l-3 4"/><path d="M12 13l3 4"/><path d="M10 10H7"/><path d="M17 10h-3"/></svg>
+              Walk Simulation
+            </div>
+            <div class="avatar-btn-row">
+              <button id="mob-btn-walk" class="avatar-btn avatar-btn-play">
+                <svg id="mob-play-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+                <svg id="mob-pause-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                <span id="mob-walk-label">Walk Route</span>
+              </button>
+              <button id="mob-btn-restart-walk" class="avatar-btn avatar-btn-secondary" title="Restart">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.95"/></svg>
+              </button>
+              <button id="mob-btn-follow" class="avatar-btn avatar-btn-secondary" title="Camera Follow">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M2 12C2 12 5 5 12 5s10 7 10 7-3 7-10 7S2 12 2 12"/></svg>
+              </button>
+            </div>
+            <div class="avatar-speed-row">
+              <span class="avatar-speed-label">Speed</span>
+              <div class="avatar-speed-pills">
+                <button class="avatar-speed-pill mob-speed" data-speed="0.5">0.5×</button>
+                <button class="avatar-speed-pill mob-speed active" data-speed="1">1×</button>
+                <button class="avatar-speed-pill mob-speed" data-speed="2">2×</button>
+                <button class="avatar-speed-pill mob-speed" data-speed="4">4×</button>
+              </div>
+            </div>
+            <div class="avatar-progress-wrap">
+              <div id="mob-progress-bar" class="avatar-progress-bar"></div>
+            </div>
+            <div id="mob-status-text" class="avatar-status-text">Ready to walk</div>
+          </div>
+
+          <!-- Step-by-step directions -->
+          <div id="mob-route-steps" class="route-steps-3d-list" style="max-height:none;"></div>
+        </div>
+
+        <!-- Tab Panel: Building Inspector -->
+        <div id="mob-panel-inspector" class="mobile-tab-panel" role="tabpanel" aria-labelledby="mob-tab-inspector">
+          <div id="mob-inspector-empty" style="padding:24px 0; text-align:center; color:var(--text-muted); font-size:.85rem;">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:10px; opacity:.4;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <p>Tap a building on the 3D map<br>to view its details here.</p>
+          </div>
+          <div id="mob-inspector-content" style="display:none;">
+            <div class="inspector-header">
+              <span id="mob-bldg-cat" class="bldg-badge">Academic</span>
+              <button id="mob-btn-clear-inspector" class="btn-close-round" aria-label="Clear" style="font-size:.72rem; width:24px; height:24px;">✕</button>
+            </div>
+            <h2 id="mob-bldg-name" class="inspector-title" style="font-size:1.12rem;">Building Name</h2>
+            <div id="mob-bldg-floors" class="inspector-meta">3 Floors</div>
+            <p id="mob-bldg-desc" class="inspector-description"></p>
+            <div class="inspector-section-label">Key Facilities &amp; Labs:</div>
+            <div id="mob-bldg-rooms" class="rooms-tags-container"></div>
+            <div class="inspector-actions" style="margin-top:14px;">
+              <button id="mob-btn-nav-to" class="btn-action-primary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+                Navigate To Here
+              </button>
+              <button id="mob-btn-nav-from" class="btn-action-secondary">Start Route Here</button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /.mobile-drawer-body -->
+    </div><!-- /#mobile-bottom-drawer -->
 
   <script type="module" src="/src/main.js"></script>
 </body>

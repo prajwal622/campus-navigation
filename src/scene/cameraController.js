@@ -149,16 +149,43 @@ export class CameraController {
     this.transitionTo(pos, target, animate ? 1.0 : 0);
   }
 
-  focusOnBuilding(position, height = 15, animate = true) {
+  focusOnBuilding(center, dimensions = { width: 30, depth: 30 }, height = 15, animate = true) {
     this.camera.up.set(0, 1, 0);
-    const offsetDistance = Math.max(35, height * 2.2);
+
+    const cx = (center && center.x !== undefined) ? center.x : 0;
+    const cy = (center && center.y !== undefined) ? center.y : 0;
+    const cz = (center && center.z !== undefined) ? center.z : 0;
+
+    const w = (dimensions && dimensions.width) || 30;
+    const d = (dimensions && dimensions.depth) || 30;
+    const h = height || 15;
+    const maxHoriz = Math.max(w, d, 18);
+
+    // Calculate suitable zoom distance based on the building's physical dimensions and height
+    const zoomDist = Math.max(36, Math.min(130, maxHoriz * 1.15 + h * 0.7));
+
+    // Preserve the user's current horizontal viewing azimuth
+    const currentDir = new THREE.Vector3().subVectors(this.camera.position, this.controls.target);
+    currentDir.y = 0;
+    if (currentDir.length() > 0.1) {
+      currentDir.normalize();
+    } else {
+      currentDir.set(0.45, 0, 0.89).normalize();
+    }
+
+    // Architectural viewing elevation angle (~33 degrees)
+    const pitchAngle = 0.58;
+    const horizDist = zoomDist * Math.cos(pitchAngle);
+    const vertHeight = zoomDist * Math.sin(pitchAngle);
+
     const pos = new THREE.Vector3(
-      position.x + offsetDistance * 0.7,
-      position.y + height * 0.9 + 14,
-      position.z + offsetDistance * 0.7
+      cx + currentDir.x * horizDist,
+      cy + vertHeight + h * 0.2,
+      cz + currentDir.z * horizDist
     );
-    const target = new THREE.Vector3(position.x, position.y + height * 0.4, position.z);
-    this.transitionTo(pos, target, animate ? 1.1 : 0);
+
+    const target = new THREE.Vector3(cx, cy + h * 0.35, cz);
+    this.transitionTo(pos, target, animate ? 0.95 : 0);
   }
 
   transitionTo(pos, lookAt, duration = 1.0) {

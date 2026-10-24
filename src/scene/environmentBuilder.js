@@ -4,6 +4,8 @@ import { WALKWAY_NODES_3D, WALKWAY_EDGES_3D } from '../data/campus3DData.js';
 export class EnvironmentBuilder {
   constructor() {
     this.initMaterials();
+    /** Public array of { x, z } world positions for every lamp post */
+    this.streetlightPositions = [];
   }
 
   initMaterials() {
@@ -298,7 +300,7 @@ export class EnvironmentBuilder {
       pylonCap.position.set(gx, 6.05, 88);
       group.add(pylonCap);
 
-      const pylonSphere = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.8 }));
+      const pylonSphere = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), this.matTempleBrass);
       pylonSphere.position.set(gx, 6.7, 88);
       group.add(pylonSphere);
     }
@@ -318,31 +320,74 @@ export class EnvironmentBuilder {
     const gateSignTex = this.createSignboardTexture('S.G. BALEKUNDRI INSTITUTE OF TECHNOLOGY', 'SGBIT - MAIN ENTRANCE GATE');
     if (gateSignTex) {
       const gateSignMat = new THREE.MeshStandardMaterial({ map: gateSignTex, roughness: 0.35 });
-      const gateSign = new THREE.Mesh(new THREE.BoxGeometry(lintelW * 0.85, 1.1, 0.15), gateSignMat);
-      gateSign.position.set(-4, 5.2, 88.95);
-      group.add(gateSign);
+      
+      // South-facing sign (Highway / External view)
+      const gateSignSouth = new THREE.Mesh(new THREE.BoxGeometry(lintelW * 0.82, 1.1, 0.12), gateSignMat);
+      gateSignSouth.position.set(-4, 5.2, 88.96);
+      group.add(gateSignSouth);
+
+      // North-facing sign (Inside campus view)
+      const gateSignNorth = new THREE.Mesh(new THREE.BoxGeometry(lintelW * 0.82, 1.1, 0.12), gateSignMat);
+      gateSignNorth.position.set(-4, 5.2, 87.04);
+      gateSignNorth.rotation.y = Math.PI;
+      group.add(gateSignNorth);
     }
 
-    // Security Guard Post / Cabin at Gate (at x = -14, z = 84)
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.2, 3.0), wallMat);
-    cabin.position.set(-14, 1.6, 84);
+    // Security Guard Post / Cabin at Gate (at x = -14, z = 84, west of main entrance corridor)
+    const cabinW = 3.8;
+    const cabinD = 3.2;
+    const cabinH = 3.0;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(cabinW, cabinH, cabinD), wallMat);
+    cabin.position.set(-14, cabinH / 2, 84);
     group.add(cabin);
 
-    const cabinRoof = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.35, 3.6), capMat);
-    cabinRoof.position.set(-14, 3.35, 84);
+    // Terracotta Hipped Roof for Security Cabin
+    const cabinRoof = new THREE.Mesh(new THREE.ConeGeometry(3.0, 1.2, 4), capMat);
+    cabinRoof.rotation.y = Math.PI / 4;
+    cabinRoof.position.set(-14, cabinH + 0.6, 84);
     group.add(cabinRoof);
 
-    // Cabin Window & Door
-    const cWin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.1), this.matGlassBlue);
-    cWin.position.set(-14, 1.8, 85.55);
-    group.add(cWin);
+    // Security Inspection Desk Windows (Driveway view & South entrance view)
+    const cWinEast = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 1.6), this.matGlassBlue);
+    cWinEast.position.set(-14 + cabinW / 2 + 0.05, 1.7, 84);
+    group.add(cWinEast);
 
-    // Decorative Black/Gold Wrought-Iron Open Gates
+    const cWinSouth = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.1), this.matGlassBlue);
+    cWinSouth.position.set(-14, 1.7, 84 + cabinD / 2 + 0.05);
+    group.add(cWinSouth);
+
+    // Security Boom Barrier Arm on Yellow Pedestal
+    const barrierBase = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.05, 0.48), this.matRoadLineYellow);
+    barrierBase.position.set(-11.2, 0.52, 85.5);
+    group.add(barrierBase);
+
+    const matBarrierRed = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
+    const boomArm = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.10, 0.06), matBarrierRed);
+    boomArm.position.set(-8.5, 0.95, 85.5);
+    group.add(boomArm);
+
+    // Double Wrought-Iron Open Entrance Gate Portals with Golden Spearhead Finials
+    const leafW = 5.2;
+    const leafH = 3.4;
     for (let gSide of [-1, 1]) {
-      const gX = -4 + gSide * 8.5;
-      const ironGate = new THREE.Mesh(new THREE.BoxGeometry(5.0, 3.4, 0.12), this.matStreetlightPole);
-      ironGate.position.set(gX, 1.7, 88);
-      group.add(ironGate);
+      const gX = -4 + gSide * 8.2;
+      const gZ = 88.0;
+
+      // Gate Frame
+      const gFrame = new THREE.Mesh(new THREE.BoxGeometry(leafW, leafH, 0.12), this.matStreetlightPole);
+      gFrame.position.set(gX, leafH / 2, gZ);
+      group.add(gFrame);
+
+      // Vertical Wrought Iron Pickets with Golden Spear Finials
+      for (let p = -leafW / 2 + 0.4; p <= leafW / 2 - 0.4; p += 0.55) {
+        const picket = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, leafH + 0.3, 6), this.matStreetlightPole);
+        picket.position.set(gX + p, (leafH + 0.3) / 2, gZ);
+        group.add(picket);
+
+        const spear = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.22, 6), this.matTempleBrass);
+        spear.position.set(gX + p, leafH + 0.26, gZ);
+        group.add(spear);
+      }
     }
   }
 
@@ -1102,6 +1147,9 @@ export class EnvironmentBuilder {
       // Campus entrance
       { x: -28, z: 89 }, { x: 22, z: 89 }
     ];
+
+    // Store positions for night-mode PointLight placement by campus3D.js
+    this.streetlightPositions = lightCoords.map(c => ({ x: c.x + 0.7, y: 6.35, z: c.z }));
 
     lightCoords.forEach(c => {
       const poleH = 6.5;

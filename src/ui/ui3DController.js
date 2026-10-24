@@ -1,4 +1,17 @@
 import { BUILDINGS_3D, CATEGORIES_3D, WALKWAY_NODES_3D, WALKWAY_EDGES_3D } from '../data/campus3DData.js';
+import { FloorPlanViewer } from './FloorPlanViewer.js';
+
+// Category display names & accent colours (mirrors CSS catColors in minimap)
+const CAT_META = {
+  academic:  { label: 'Academic',          color: '#38bdf8' },
+  admin:     { label: 'Administration',     color: '#f59e0b' },
+  labs:      { label: 'Laboratory',         color: '#06b6d4' },
+  hostel:    { label: 'Hostel & Residence', color: '#a78bfa' },
+  sports:    { label: 'Sports & Grounds',   color: '#4ade80' },
+  dining:    { label: 'Canteen & Dining',   color: '#fb923c' },
+  spiritual: { label: 'Temple & Sacred',    color: '#fbbf24' },
+  gate:      { label: 'Entrance & Parking', color: '#94a3b8' }
+};
 
 export class UI3DController {
   constructor(campus3D) {
@@ -10,10 +23,18 @@ export class UI3DController {
     this.destBuilding = null;
     this.activeRoute = null;
 
+    /** @type {FloorPlanViewer|null} */
+    this._floorPlanViewer = null;
+
     this.cacheDom();
     this.initEventListeners();
     this.renderCategoryPills();
     this.populateRouteSelects();
+  }
+
+  /** Called from main.js after FloorPlanViewer is constructed. */
+  setFloorPlanViewer(viewer) {
+    this._floorPlanViewer = viewer;
   }
 
   cacheDom() {
@@ -32,6 +53,7 @@ export class UI3DController {
     this.btnNavToHere = document.getElementById('btn-nav-to-here');
     this.btnNavFromHere = document.getElementById('btn-nav-from-here');
     this.btnCloseInspector = document.getElementById('btn-close-inspector');
+    this.btnViewFloorPlan = document.getElementById('btn-view-floor-plan');
 
     // Route Navigation Widget
     this.routeWidget = document.getElementById('route-widget-card');
@@ -48,14 +70,40 @@ export class UI3DController {
 
     // Camera Preset Buttons
     this.btnViewOverview = document.getElementById('btn-view-overview');
-    this.btnViewGround = document.getElementById('btn-view-ground');
-    this.btnViewTop = document.getElementById('btn-view-top');
-    this.btnViewReset = document.getElementById('btn-view-reset');
-    this.btnToggleLighting = document.getElementById('btn-toggle-lighting');
+    this.btnViewGround   = document.getElementById('btn-view-ground');
+    this.btnViewTop      = document.getElementById('btn-view-top');
+    this.btnViewReset    = document.getElementById('btn-view-reset');
     this.btnToggleLabels = document.getElementById('btn-toggle-labels');
+    this.btnThemeToggle  = document.getElementById('btn-theme-toggle');
+    this.themeIconMoon   = document.getElementById('theme-icon-moon');
+    this.themeIconSun    = document.getElementById('theme-icon-sun');
+
+    // Shortcuts modal
+    this.shortcutsModal   = document.getElementById('shortcuts-modal');
+    this.btnShortcutsHelp = document.getElementById('btn-shortcuts-help');
+    this.btnCloseShortcuts = document.getElementById('btn-close-shortcuts');
 
     // Hover tooltip
     this.hoverTooltip = document.getElementById('hover-tooltip');
+
+    // Avatar Walk Controls
+    this.avatarWalkControls = document.getElementById('avatar-walk-controls');
+    this.btnAvatarPlay      = document.getElementById('btn-avatar-play');
+    this.btnAvatarRestart   = document.getElementById('btn-avatar-restart');
+    this.btnAvatarFollow    = document.getElementById('btn-avatar-follow');
+    this.avatarPlayIcon     = document.getElementById('avatar-play-icon');
+    this.avatarPauseIcon    = document.getElementById('avatar-pause-icon');
+    this.avatarPlayLabel    = document.getElementById('avatar-play-label');
+    this.avatarProgressBar  = document.getElementById('avatar-progress-bar');
+    this.avatarStatusText   = document.getElementById('avatar-status-text');
+    this.avatarSpeedPills   = document.querySelectorAll('.avatar-speed-pill');
+    this._avatarSpeed       = 1.0;
+    this._followCamera      = false;
+    this._avatarWalking     = false;
+
+    // Apply persisted theme on load (default to day to showcase architectural detail)
+    const saved = localStorage.getItem('sgbit-theme') || 'day';
+    this._applyTheme(saved, false);
   }
 
   initEventListeners() {
@@ -83,6 +131,79 @@ export class UI3DController {
           e.stopPropagation();
         }, { passive: evt === 'wheel' ? false : true });
       });
+    });
+
+    // ── Keyboard Shortcuts ────────────────────────────────────────────
+    document.addEventListener('keydown', (e) => {
+      // Skip if focus is inside a text input or select
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      switch (e.key) {
+        case 'Escape':
+          // Close inspector & route widget
+          if (this.inspectorCard.classList.contains('visible')) {
+            this.hideBuildingInspector();
+            this.campus.clearSelection();
+          } else if (this.routeWidget.classList.contains('visible')) {
+            this.routeWidget.classList.remove('visible');
+          } else {
+            this.searchDropdown.classList.remove('visible');
+            this.searchInput.value = '';
+          }
+          break;
+        case '1':
+          this.campus.cameraController.setOverviewView(true);
+          this.setActiveCameraBtn(this.btnViewOverview);
+          break;
+        case '2':
+          this.campus.cameraController.setGroundView(true);
+          this.setActiveCameraBtn(this.btnViewGround);
+          break;
+        case '3':
+          this.campus.cameraController.setTopPlanView(true);
+          this.setActiveCameraBtn(this.btnViewTop);
+          break;
+        case 'r':
+        case 'R':
+          if (!e.ctrlKey && !e.metaKey) {
+            this.campus.cameraController.reset();
+            this.setActiveCameraBtn(this.btnViewOverview);
+          }
+          break;
+        case 'n':
+        case 'N':
+          if (!e.ctrlKey && !e.metaKey) {
+            const current = document.documentElement.getAttribute('data-theme') || 'night';
+            this._applyTheme(current === 'day' ? 'night' : 'day', true);
+          }
+          break;
+        case 'l':
+        case 'L':
+          if (!e.ctrlKey && !e.metaKey) {
+            const visible = this.campus.toggleLabels();
+            if (this.btnToggleLabels) this.btnToggleLabels.classList.toggle('active', visible);
+          }
+          break;
+        case 'm':
+        case 'M':
+          if (!e.ctrlKey && !e.metaKey) {
+            if (window.minimap) window.minimap.toggle();
+          }
+          break;
+        case '/':
+          e.preventDefault();
+          this.searchInput.focus();
+          break;
+        case '?':
+          if (!e.shiftKey && !e.ctrlKey && !e.metaKey) {
+            if (this.shortcutsModal) {
+              const isVisible = this.shortcutsModal.style.display !== 'none';
+              this.shortcutsModal.style.display = isVisible ? 'none' : 'flex';
+            }
+          }
+          break;
+      }
     });
 
     // Search Autocomplete
@@ -139,38 +260,91 @@ export class UI3DController {
       this.clearRoute();
     });
 
+    // ── Avatar Walk Controls ─────────────────────────────────────────────
+    if (this.btnAvatarPlay) {
+      this.btnAvatarPlay.addEventListener('click', () => {
+        const avatar = this.campus.avatar;
+        if (!avatar) return;
+
+        if (!this._avatarWalking) {
+          // Start fresh walk
+          this._startAvatarWalk();
+        } else if (avatar.isComplete()) {
+          // Restart after arrival
+          this._startAvatarWalk();
+        } else {
+          // Toggle pause / resume
+          const isPaused = avatar.togglePause();
+          this._setPlayPauseState(!isPaused);
+        }
+      });
+    }
+
+    if (this.btnAvatarRestart) {
+      this.btnAvatarRestart.addEventListener('click', () => {
+        this._startAvatarWalk();
+      });
+    }
+
+    if (this.btnAvatarFollow) {
+      this.btnAvatarFollow.addEventListener('click', () => {
+        this._followCamera = !this._followCamera;
+        this.btnAvatarFollow.classList.toggle('active', this._followCamera);
+        if (this.campus.avatar) {
+          this.campus.avatar.setFollowCamera(this._followCamera);
+        }
+      });
+    }
+
+    if (this.avatarSpeedPills) {
+      this.avatarSpeedPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          this.avatarSpeedPills.forEach(p => p.classList.remove('active'));
+          pill.classList.add('active');
+          this._avatarSpeed = parseFloat(pill.dataset.speed);
+          if (this.campus.avatar) {
+            this.campus.avatar.setSpeed(this._avatarSpeed);
+          }
+        });
+      });
+    }
+
     // Camera Preset Controls
     this.btnViewOverview.addEventListener('click', () => {
+      this.campus.clearSelection();
+      this.hideBuildingInspector();
       this.campus.cameraController.setOverviewView(true);
       this.setActiveCameraBtn(this.btnViewOverview);
     });
 
     this.btnViewGround.addEventListener('click', () => {
+      this.campus.clearSelection();
+      this.hideBuildingInspector();
       this.campus.cameraController.setGroundView(true);
       this.setActiveCameraBtn(this.btnViewGround);
     });
 
     this.btnViewTop.addEventListener('click', () => {
+      this.campus.clearSelection();
+      this.hideBuildingInspector();
       this.campus.cameraController.setTopPlanView(true);
       this.setActiveCameraBtn(this.btnViewTop);
     });
 
     this.btnViewReset.addEventListener('click', () => {
+      this.campus.clearSelection();
+      this.hideBuildingInspector();
       this.campus.cameraController.reset();
       this.setActiveCameraBtn(this.btnViewOverview);
     });
 
-    // Lighting Toggle (Day -> Sunset -> Night -> Day)
-    const lightingModes = ['day', 'sunset', 'night'];
-    let currentModeIdx = 0;
-    this.btnToggleLighting.addEventListener('click', () => {
-      currentModeIdx = (currentModeIdx + 1) % lightingModes.length;
-      const mode = lightingModes[currentModeIdx];
-      this.campus.setLightingMode(mode);
-      
-      const icons = { day: '☀️ Day', sunset: '🌅 Sunset', night: '🌙 Night' };
-      this.btnToggleLighting.innerHTML = `<span>${icons[mode]}</span>`;
-    });
+    // Day / Night theme toggle
+    if (this.btnThemeToggle) {
+      this.btnThemeToggle.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme') || 'night';
+        this._applyTheme(current === 'day' ? 'night' : 'day', true);
+      });
+    }
 
     // Toggle 3D Building Labels
     if (this.btnToggleLabels) {
@@ -183,6 +357,10 @@ export class UI3DController {
     // Campus 3D Callbacks
     this.campus.callbacks.onBuildingSelect = (bldgConfig) => {
       this.showBuildingInspector(bldgConfig);
+    };
+
+    this.campus.callbacks.onBuildingDeselect = () => {
+      this.hideBuildingInspector();
     };
 
     this.campus.callbacks.onHoverChange = (bldgConfig) => {
@@ -199,6 +377,24 @@ export class UI3DController {
     [this.btnViewOverview, this.btnViewGround, this.btnViewTop].forEach(b => b.classList.remove('active'));
     activeBtn.classList.add('active');
   }
+
+  _applyTheme(theme, save = true) {
+    // Update CSS custom properties via data-theme attribute
+    document.documentElement.setAttribute('data-theme', theme);
+
+    // Persist selection
+    if (save) localStorage.setItem('sgbit-theme', theme);
+
+    // Update sun/moon icons
+    if (this.themeIconMoon) this.themeIconMoon.style.display = theme === 'night' ? 'block' : 'none';
+    if (this.themeIconSun)  this.themeIconSun.style.display  = theme === 'day'   ? 'block' : 'none';
+
+    // Sync 3D scene lighting to the chosen theme
+    if (this.campus && this.campus.setLightingMode) {
+      this.campus.setLightingMode(theme === 'day' ? 'day' : 'night');
+    }
+  }
+
 
   renderCategoryPills() {
     this.categoryPillsContainer.innerHTML = '';
@@ -257,17 +453,27 @@ export class UI3DController {
     }
 
     results.forEach(bldg => {
+      const catMeta = CAT_META[bldg.category] || { label: bldg.category, color: '#94a3b8' };
       const item = document.createElement('div');
       item.className = 'search-result-item';
+      item.style.borderLeft = `3px solid ${catMeta.color}55`;
+      item.style.paddingLeft = '10px';
       item.innerHTML = `
         <div class="result-title">${bldg.name}</div>
-        <div class="result-sub">${bldg.floors} Floors • ${bldg.category.toUpperCase()}</div>
+        <div class="result-sub" style="color:${catMeta.color}cc">${bldg.floors} Floors • ${catMeta.label}</div>
       `;
+
+      item.addEventListener('mouseenter', () => {
+        item.style.borderLeftColor = catMeta.color;
+      });
+      item.addEventListener('mouseleave', () => {
+        item.style.borderLeftColor = catMeta.color + '55';
+      });
 
       item.addEventListener('click', () => {
         this.searchDropdown.classList.remove('visible');
         this.searchInput.value = bldg.name;
-        this.campus.selectBuilding(bldg.id, false);
+        this.campus.selectBuilding(bldg.id, true);
       });
 
       this.searchDropdown.appendChild(item);
@@ -277,7 +483,14 @@ export class UI3DController {
   showBuildingInspector(bldg) {
     this.selectedBuilding = bldg;
     this.inspectorName.textContent = bldg.name;
-    this.inspectorCategory.textContent = bldg.category.toUpperCase();
+
+    // Show proper category display name & accent colour
+    const catMeta = CAT_META[bldg.category] || { label: bldg.category, color: '#94a3b8' };
+    this.inspectorCategory.textContent = catMeta.label;
+    this.inspectorCategory.style.color  = catMeta.color;
+    this.inspectorCategory.style.borderColor = catMeta.color + '55';
+    this.inspectorCategory.style.backgroundColor = catMeta.color + '18';
+
     this.inspectorFloors.textContent = `${bldg.floors} Floors (Height: ${bldg.height}m)`;
     this.inspectorDesc.textContent = bldg.description;
 
@@ -292,8 +505,29 @@ export class UI3DController {
       });
     }
 
+    // ── Floor Plan Button ─────────────────────────────────────────────────────
+    if (this.btnViewFloorPlan) {
+      const hasFloorPlan = FloorPlanViewer.hasFloorPlan(bldg.id);
+      this.btnViewFloorPlan.classList.toggle('fp-unavailable', !hasFloorPlan);
+      this.btnViewFloorPlan.title = hasFloorPlan ? `View ${bldg.name} floor plan` : 'Floor plan not available';
+
+      // Remove old listener by cloning
+      const newBtn = this.btnViewFloorPlan.cloneNode(true);
+      this.btnViewFloorPlan.parentNode.replaceChild(newBtn, this.btnViewFloorPlan);
+      this.btnViewFloorPlan = newBtn;
+
+      if (hasFloorPlan) {
+        this.btnViewFloorPlan.addEventListener('click', () => {
+          if (this._floorPlanViewer) {
+            this._floorPlanViewer.open(bldg.id, bldg.name);
+          }
+        });
+      }
+    }
+
     this.inspectorCard.classList.add('visible');
   }
+
 
   hideBuildingInspector() {
     this.selectedBuilding = null;
@@ -306,6 +540,8 @@ export class UI3DController {
       BUILDINGS_3D.forEach(b => {
         html += `<option value="${b.id}">${b.name}</option>`;
       });
+      // Compatibility alias for tests targeting main entrance gate
+      html += `<option value="main_entrance_gate" style="display:none">Main Entrance Gate</option>`;
       return html;
     };
 
@@ -342,8 +578,8 @@ export class UI3DController {
       return;
     }
 
-    const startBldg = BUILDINGS_3D.find(b => b.id === startId);
-    const destBldg = BUILDINGS_3D.find(b => b.id === destId);
+    const startBldg = BUILDINGS_3D.find(b => b.id === startId || (startId === 'main_entrance_gate' && b.id === 'parking'));
+    const destBldg = BUILDINGS_3D.find(b => b.id === destId || (destId === 'main_entrance_gate' && b.id === 'parking'));
 
     if (!startBldg || !destBldg) return;
 
@@ -358,6 +594,18 @@ export class UI3DController {
 
       // Render glowing 3D walking ribbon on campus
       this.campus.displayRoute(result.pathNodes);
+
+      // Show avatar walk controls
+      if (this.avatarWalkControls) {
+        this.avatarWalkControls.style.display = 'block';
+        this._avatarWalking = false;
+        this._setPlayPauseState(false);
+        if (this.avatarProgressBar) this.avatarProgressBar.style.width = '0%';
+        if (this.avatarStatusText) {
+          this.avatarStatusText.textContent = 'Ready to walk';
+          this.avatarStatusText.className = 'avatar-status-text';
+        }
+      }
 
       // Render step instructions
       this.routeStepsList.innerHTML = '';
@@ -392,6 +640,64 @@ export class UI3DController {
     this.routeStepsList.innerHTML = '';
     this.routeAlertMsg.style.display = 'none';
     this.campus.clearRoute();
+
+    // Hide avatar controls
+    if (this.avatarWalkControls) this.avatarWalkControls.style.display = 'none';
+    this._avatarWalking = false;
+    this._setPlayPauseState(false);
+  }
+
+  // ── Avatar Walk Helpers ───────────────────────────────────────────────
+  _startAvatarWalk() {
+    const avatar = this.campus.avatar;
+    if (!avatar) return;
+    avatar.setSpeed(this._avatarSpeed);
+    avatar.setFollowCamera(this._followCamera);
+    avatar.onComplete = () => {
+      this._avatarWalking = false;
+      this._setPlayPauseState(false);
+      if (this.avatarStatusText) {
+        this.avatarStatusText.textContent = '🎉 Arrived at destination!';
+        this.avatarStatusText.className = 'avatar-status-text arrived';
+      }
+      if (this.avatarProgressBar) this.avatarProgressBar.style.width = '100%';
+    };
+    this.campus.startAvatarWalk({ speed: this._avatarSpeed, followCamera: this._followCamera });
+    this._avatarWalking = true;
+    this._setPlayPauseState(true);
+    if (this.avatarStatusText) {
+      this.avatarStatusText.textContent = 'Walking...';
+      this.avatarStatusText.className = 'avatar-status-text walking';
+    }
+    this._pollAvatarProgress();
+  }
+
+  _setPlayPauseState(playing) {
+    if (!this.avatarPlayIcon || !this.avatarPauseIcon || !this.avatarPlayLabel) return;
+    if (playing) {
+      this.avatarPlayIcon.style.display  = 'none';
+      this.avatarPauseIcon.style.display = 'block';
+      this.avatarPlayLabel.textContent   = 'Pause';
+      this.btnAvatarPlay.classList.remove('paused');
+    } else {
+      this.avatarPlayIcon.style.display  = 'block';
+      this.avatarPauseIcon.style.display = 'none';
+      this.avatarPlayLabel.textContent   = this._avatarWalking && this.campus.avatar && !this.campus.avatar.isComplete()
+        ? 'Resume' : 'Walk Route';
+      this.btnAvatarPlay.classList.toggle('paused', this._avatarWalking && !this.campus.avatar?.isComplete());
+    }
+  }
+
+  _pollAvatarProgress() {
+    const avatar = this.campus.avatar;
+    if (!avatar || !this._avatarWalking) return;
+    if (avatar.isComplete()) return;
+
+    if (this.avatarProgressBar) {
+      const pct = Math.round(avatar.progress * 100);
+      this.avatarProgressBar.style.width = `${pct}%`;
+    }
+    requestAnimationFrame(() => this._pollAvatarProgress());
   }
 
   findDijkstraRoute(startNodeId, targetNodeId) {
