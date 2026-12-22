@@ -31,28 +31,28 @@ export class BuildingBuilder {
       metalness: 0.15
     });
 
-    // Custom Rooftop Materials (#D18445 Warm Orange across campus rooftops; Admin Block kept white)
+    // Custom Rooftop Materials (#A95725 rich deep orange across campus rooftops; Admin Block kept white)
     this.matRoofTerracotta = new THREE.MeshStandardMaterial({
-      color: 0xd18445,
-      emissive: 0x3a200c,
+      color: 0xa95725,
+      emissive: 0x2b1507,
       emissiveIntensity: 0.14,
-      roughness: 0.60,
+      roughness: 0.58,
       metalness: 0.05
     });
 
     this.matRoofTerracottaDark = new THREE.MeshStandardMaterial({
-      color: 0xd18445,
-      emissive: 0x2e1909,
+      color: 0xa95725,
+      emissive: 0x221005,
       emissiveIntensity: 0.12,
-      roughness: 0.70,
+      roughness: 0.68,
       metalness: 0.05
     });
 
     this.matRoofWhite = new THREE.MeshStandardMaterial({
-      color: 0xd18445,
-      emissive: 0x3a200c,
+      color: 0xa95725,
+      emissive: 0x2b1507,
       emissiveIntensity: 0.14,
-      roughness: 0.60,
+      roughness: 0.58,
       metalness: 0.05
     });
 
@@ -203,10 +203,10 @@ export class BuildingBuilder {
     });
 
     this.matOrangeRoof = new THREE.MeshStandardMaterial({
-      color: 0xd18445,
-      emissive: 0x3a200c,
+      color: 0xa95725,
+      emissive: 0x2b1507,
       emissiveIntensity: 0.14,
-      roughness: 0.60
+      roughness: 0.58
     });
 
     this.matBenchWood = new THREE.MeshStandardMaterial({
@@ -2206,14 +2206,14 @@ export class BuildingBuilder {
       }
     }
 
-    // Arched Canopy Roof (#D18445)
+    // Arched Canopy Roof (#A95725)
     const roofCurveGeo = new THREE.CylinderGeometry(shedD / 2 + 0.2, shedD / 2 + 0.2, shedW + 0.6, 16, 1, false, 0, Math.PI);
     const roofMat = new THREE.MeshStandardMaterial({
-      color: 0xd18445,
-      emissive: 0x3a200c,
+      color: 0xa95725,
+      emissive: 0x2b1507,
       emissiveIntensity: 0.14,
       metalness: 0.08,
-      roughness: 0.60,
+      roughness: 0.58,
       side: THREE.DoubleSide
     });
     const canopy = new THREE.Mesh(roofCurveGeo, roofMat);

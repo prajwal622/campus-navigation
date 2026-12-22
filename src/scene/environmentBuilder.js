@@ -341,12 +341,12 @@ export class EnvironmentBuilder {
     cabin.position.set(-14, cabinH / 2, 84);
     group.add(cabin);
 
-    // Rooftop for Security Cabin (#D18445)
+    // Rooftop for Security Cabin (#A95725)
     const cabinRoofMat = new THREE.MeshStandardMaterial({
-      color: 0xd18445,
-      emissive: 0x3a200c,
+      color: 0xa95725,
+      emissive: 0x2b1507,
       emissiveIntensity: 0.14,
-      roughness: 0.60
+      roughness: 0.58
     });
     const cabinRoof = new THREE.Mesh(new THREE.ConeGeometry(3.0, 1.2, 4), cabinRoofMat);
     cabinRoof.rotation.y = Math.PI / 4;
