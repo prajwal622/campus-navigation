@@ -31,27 +31,27 @@ export class BuildingBuilder {
       metalness: 0.15
     });
 
-    // Custom Rooftop Materials (#F53636 across all campus building rooftops)
+    // Custom Rooftop Materials (#F75F07 across campus building rooftops; Admin Block kept white)
     this.matRoofTerracotta = new THREE.MeshStandardMaterial({
-      color: 0xf53636,
-      emissive: 0x450a0a,
-      emissiveIntensity: 0.18,
+      color: 0xf75f07,
+      emissive: 0x3d1400,
+      emissiveIntensity: 0.16,
       roughness: 0.55,
       metalness: 0.05
     });
 
     this.matRoofTerracottaDark = new THREE.MeshStandardMaterial({
-      color: 0xf53636,
-      emissive: 0x3b0707,
-      emissiveIntensity: 0.15,
+      color: 0xf75f07,
+      emissive: 0x331000,
+      emissiveIntensity: 0.14,
       roughness: 0.68,
       metalness: 0.05
     });
 
     this.matRoofWhite = new THREE.MeshStandardMaterial({
-      color: 0xf53636,
-      emissive: 0x450a0a,
-      emissiveIntensity: 0.18,
+      color: 0xf75f07,
+      emissive: 0x3d1400,
+      emissiveIntensity: 0.16,
       roughness: 0.55,
       metalness: 0.05
     });
@@ -201,9 +201,9 @@ export class BuildingBuilder {
     });
 
     this.matOrangeRoof = new THREE.MeshStandardMaterial({
-      color: 0xf53636,
-      emissive: 0x450a0a,
-      emissiveIntensity: 0.18,
+      color: 0xf75f07,
+      emissive: 0x3d1400,
+      emissiveIntensity: 0.16,
       roughness: 0.55
     });
 
@@ -1409,19 +1409,11 @@ export class BuildingBuilder {
     centerBody.position.set(0, centerH / 2 + 0.6, 0);
     group.add(centerBody);
 
-    // Central Parapet Balustrade
+    // Central Parapet Balustrade (Admin Block rooftop kept pure white #FFFFFF)
     const cParapetGeo = new THREE.BoxGeometry(centerW + 0.6, 1.2, centerD + 0.6);
     const cParapet = new THREE.Mesh(cParapetGeo, this.matOfficeWhite);
     cParapet.position.set(0, centerH + 1.2, 0);
     group.add(cParapet);
-
-    // Central Rooftop Slab (#F53636)
-    const cRoofCap = new THREE.Mesh(
-      new THREE.BoxGeometry(centerW + 0.7, 0.22, centerD + 0.7),
-      this.matRoofTerracotta
-    );
-    cRoofCap.position.set(0, centerH + 1.9, 0);
-    group.add(cRoofCap);
 
     // Raised Square Drum atop Central Roof
     const drumW = 9;
@@ -1601,19 +1593,11 @@ export class BuildingBuilder {
       wingBody.position.set(wingX, wingH / 2 + 0.6, 0);
       group.add(wingBody);
 
-      // Wing Roof Parapet Balustrade
+      // Wing Roof Parapet Balustrade (Admin Block rooftop kept pure white #FFFFFF)
       const wParapetGeo = new THREE.BoxGeometry(wingW + 0.4, 1.0, wingD + 0.4);
       const wParapet = new THREE.Mesh(wParapetGeo, this.matOfficeWhite);
       wParapet.position.set(wingX, wingH + 1.1, 0);
       group.add(wParapet);
-
-      // Wing Rooftop Slab (#F53636)
-      const wRoofCap = new THREE.Mesh(
-        new THREE.BoxGeometry(wingW + 0.5, 0.22, wingD + 0.5),
-        this.matRoofTerracotta
-      );
-      wRoofCap.position.set(wingX, wingH + 1.7, 0);
-      group.add(wRoofCap);
 
       // Cornice band between floors
       const corniceGeo = new THREE.BoxGeometry(wingW + 0.6, 0.35, wingD + 0.6);
@@ -1629,7 +1613,7 @@ export class BuildingBuilder {
       group.add(bDrum);
 
       const bDomeGeo = new THREE.SphereGeometry(bDomeRadius, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52);
-      const bDome = new THREE.Mesh(bDomeGeo, this.matRoofTerracotta);
+      const bDome = new THREE.Mesh(bDomeGeo, this.matOfficeWhite);
       bDome.position.set(wingX, wingH + 1.5, 0);
       group.add(bDome);
 
@@ -2220,12 +2204,12 @@ export class BuildingBuilder {
       }
     }
 
-    // Arched Canopy Roof (#F53636)
+    // Arched Canopy Roof (#F75F07)
     const roofCurveGeo = new THREE.CylinderGeometry(shedD / 2 + 0.2, shedD / 2 + 0.2, shedW + 0.6, 16, 1, false, 0, Math.PI);
     const roofMat = new THREE.MeshStandardMaterial({
-      color: 0xf53636,
-      emissive: 0x450a0a,
-      emissiveIntensity: 0.18,
+      color: 0xf75f07,
+      emissive: 0x3d1400,
+      emissiveIntensity: 0.16,
       metalness: 0.1,
       roughness: 0.55,
       side: THREE.DoubleSide
