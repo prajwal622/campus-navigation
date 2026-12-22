@@ -74,9 +74,7 @@ export class UI3DController {
     this.btnViewTop      = document.getElementById('btn-view-top');
     this.btnViewReset    = document.getElementById('btn-view-reset');
     this.btnToggleLabels = document.getElementById('btn-toggle-labels');
-    this.btnThemeToggle  = document.getElementById('btn-theme-toggle');
-    this.themeIconMoon   = document.getElementById('theme-icon-moon');
-    this.themeIconSun    = document.getElementById('theme-icon-sun');
+    this.themeModeBtns   = document.querySelectorAll('.theme-mode-btn');
 
     // Shortcuts modal
     this.shortcutsModal   = document.getElementById('shortcuts-modal');
@@ -174,8 +172,10 @@ export class UI3DController {
         case 'n':
         case 'N':
           if (!e.ctrlKey && !e.metaKey) {
-            const current = document.documentElement.getAttribute('data-theme') || 'night';
-            this._applyTheme(current === 'day' ? 'night' : 'day', true);
+            const order = ['day', 'evening', 'night'];
+            const current = document.documentElement.getAttribute('data-theme') || 'day';
+            const next = order[(order.indexOf(current) + 1) % order.length];
+            this._applyTheme(next, true);
           }
           break;
         case 'l':
@@ -358,11 +358,13 @@ export class UI3DController {
       this.setActiveCameraBtn(this.btnViewOverview);
     });
 
-    // Day / Night theme toggle
-    if (this.btnThemeToggle) {
-      this.btnThemeToggle.addEventListener('click', () => {
-        const current = document.documentElement.getAttribute('data-theme') || 'night';
-        this._applyTheme(current === 'day' ? 'night' : 'day', true);
+    // Day / Evening / Night appearance mode switcher
+    if (this.themeModeBtns && this.themeModeBtns.length > 0) {
+      this.themeModeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.themeMode;
+          if (mode) this._applyTheme(mode, true);
+        });
       });
     }
 
@@ -399,19 +401,28 @@ export class UI3DController {
   }
 
   _applyTheme(theme, save = true) {
+    const normalized = theme === 'sunset' ? 'evening' : (['day', 'evening', 'night'].includes(theme) ? theme : 'day');
+
     // Update CSS custom properties via data-theme attribute
-    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-theme', normalized);
 
-    // Persist selection
-    if (save) localStorage.setItem('sgbit-theme', theme);
+    // Persist selection across building/floor views and reloads
+    if (save) {
+      try { localStorage.setItem('sgbit-theme', normalized); } catch (_) {}
+    }
 
-    // Update sun/moon icons
-    if (this.themeIconMoon) this.themeIconMoon.style.display = theme === 'night' ? 'block' : 'none';
-    if (this.themeIconSun)  this.themeIconSun.style.display  = theme === 'day'   ? 'block' : 'none';
+    // Update active state on Day / Evening / Night switcher buttons
+    if (this.themeModeBtns && this.themeModeBtns.length > 0) {
+      this.themeModeBtns.forEach(btn => {
+        const isActive = btn.dataset.themeMode === normalized;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+      });
+    }
 
-    // Sync 3D scene lighting to the chosen theme
+    // Sync 3D scene lighting to the chosen appearance mode
     if (this.campus && this.campus.setLightingMode) {
-      this.campus.setLightingMode(theme === 'day' ? 'day' : 'night');
+      this.campus.setLightingMode(normalized);
     }
   }
 

@@ -286,10 +286,10 @@ export const FLOOR_PLANS = {
   },
 
   // ============================================================
-  // 6. R.M. SHETTY BLOCK  (3 floors)
+  // 6. R. N. SHETTY BLOCK  (3 floors)
   // ============================================================
   rm_shetty_block: {
-    name: 'R.M. Shetty Block',
+    name: 'R. N. Shetty Block',
     floors: [
       {
         level: 0, label: 'Ground Floor',

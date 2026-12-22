@@ -28,43 +28,30 @@ export class PathVisualizer3D {
     // Smooth spline curve through waypoints
     this.curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.2);
 
-    // Glowing Tube Mesh
-    const tubeGeo = new THREE.TubeGeometry(this.curve, points.length * 16, 0.38, 12, false);
+    // Deep Navy Blue Route Tube (high contrast against walkways, grass, and roads)
+    const tubeGeo = new THREE.TubeGeometry(this.curve, points.length * 16, 0.48, 12, false);
     const tubeMat = new THREE.MeshStandardMaterial({
-      color: 0x10b981,
-      emissive: 0x10b981,
-      emissiveIntensity: 1.2,
-      roughness: 0.2,
-      metalness: 0.1,
-      transparent: true,
-      opacity: 0.95
+      color: 0x1e3a8a,
+      emissive: 0x172554,
+      emissiveIntensity: 0.35,
+      roughness: 0.35,
+      metalness: 0.15
     });
 
     const routeMesh = new THREE.Mesh(tubeGeo, tubeMat);
     this.routeGroup.add(routeMesh);
 
-    // Outer Glow Shell (depthWrite: false to prevent z-fighting with ground)
-    const glowGeo = new THREE.TubeGeometry(this.curve, points.length * 16, 0.65, 8, false);
-    const glowMat = new THREE.MeshBasicMaterial({
-      color: 0x34d399,
-      transparent: true,
-      opacity: 0.28,
-      depthWrite: false,
-      wireframe: false
-    });
-    const glowMesh = new THREE.Mesh(glowGeo, glowMat);
-    this.routeGroup.add(glowMesh);
-
-    // Junction Waypoint Spheres
+    // Junction Waypoint Spheres (consistent dark navy along path; start green / dest red)
     points.forEach((pt, i) => {
       const isStart = i === 0;
       const isDest = i === points.length - 1;
-      const r = isStart || isDest ? 0.75 : 0.45;
+      const r = isStart || isDest ? 0.72 : 0.50;
       const dotGeo = new THREE.SphereGeometry(r, 16, 16);
       const dotMat = new THREE.MeshStandardMaterial({
-        color: isStart ? 0x10b981 : isDest ? 0xef4444 : 0x06b6d4,
-        emissive: isStart ? 0x10b981 : isDest ? 0xef4444 : 0x06b6d4,
-        emissiveIntensity: 1.0
+        color: isStart ? 0x059669 : isDest ? 0xdc2626 : 0x1e3a8a,
+        emissive: isStart ? 0x059669 : isDest ? 0xdc2626 : 0x172554,
+        emissiveIntensity: 0.35,
+        roughness: 0.35
       });
       const dot = new THREE.Mesh(dotGeo, dotMat);
       dot.position.copy(pt);

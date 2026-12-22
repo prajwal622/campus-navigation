@@ -50,16 +50,16 @@ export class Campus3D {
       (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
     );
 
-    // 1. Scene
+    // 1. Scene (fog disabled so zoomed-out campus views stay sharp and clear)
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xdbeafe); // Soft sky blue
-    this.scene.fog = new THREE.FogExp2(0xdbeafe, 0.0022);
+    this.scene.fog = null;
 
     // 2. Camera
     const initW = Math.max(1, this.container.clientWidth || window.innerWidth);
     const initH = Math.max(1, this.container.clientHeight || window.innerHeight);
     const aspect = initW / initH;
-    this.camera = new THREE.PerspectiveCamera(45, aspect, 0.5, 900);
+    this.camera = new THREE.PerspectiveCamera(45, aspect, 0.5, 1200);
     this.camera.position.set(-85, 95, 145);
 
     // 3. WebGL Renderer (cap DPR on mobile to prevent excessive GPU fill-rate)
@@ -181,6 +181,29 @@ export class Campus3D {
 
     // E. "You Are Here" animated beacon at main entrance gate
     this.createYouAreHereBeacon(-4, 0, 88);
+
+    // F. Enhance texture anisotropy for sharp rendering at all zoom levels
+    this.applyTextureQuality();
+  }
+
+  applyTextureQuality() {
+    if (!this.renderer || !this.scene) return;
+    const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy() || 1);
+    const textureKeys = ['map', 'roughnessMap', 'metalnessMap', 'normalMap', 'bumpMap', 'emissiveMap'];
+    this.scene.traverse(obj => {
+      const mat = obj.material;
+      if (!mat) return;
+      const materials = Array.isArray(mat) ? mat : [mat];
+      materials.forEach(m => {
+        textureKeys.forEach(key => {
+          const tex = m[key];
+          if (tex && tex.isTexture) {
+            tex.anisotropy = maxAniso;
+            tex.needsUpdate = true;
+          }
+        });
+      });
+    });
   }
 
   createYouAreHereBeacon(x, y, z) {
@@ -378,14 +401,17 @@ export class Campus3D {
   }
 
   createSelectionBox() {
-    const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-    const boxMat = new THREE.MeshBasicMaterial({
-      color: 0x10b981,
-      wireframe: true,
+    // Subtle ground-level selection ring around the building footprint (never covers walls/roof with lines)
+    const ringGeo = new THREE.RingGeometry(0.52, 0.58, 64);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x0284c7,
       transparent: true,
-      opacity: 0.8
+      opacity: 0.65,
+      side: THREE.DoubleSide,
+      depthWrite: false
     });
-    this.selectionHighlight = new THREE.Mesh(boxGeo, boxMat);
+    this.selectionHighlight = new THREE.Mesh(ringGeo, ringMat);
+    this.selectionHighlight.rotation.x = -Math.PI / 2;
     this.selectionHighlight.visible = false;
     this.scene.add(this.selectionHighlight);
   }
@@ -580,8 +606,9 @@ export class Campus3D {
       box.getSize(size);
       box.getCenter(center);
 
-      this.selectionHighlight.scale.set(size.x + 1.2, size.y + 1.0, size.z + 1.2);
-      this.selectionHighlight.position.copy(center);
+      // Place subtle ground highlight ring around building base without covering its architecture
+      this.selectionHighlight.scale.set(size.x + 2.5, size.z + 2.5, 1);
+      this.selectionHighlight.position.set(center.x, 0.14, center.z);
       this.selectionHighlight.visible = true;
     }
 
@@ -635,44 +662,52 @@ export class Campus3D {
   }
 
   /**
-   * Toggle Lighting Mode: 'day' | 'sunset' | 'night'
+   * Toggle Lighting Mode: 'day' | 'evening' (or 'sunset') | 'night'
    */
   setLightingMode(mode) {
-    this.currentLightingMode = mode;
+    const normalized = mode === 'sunset' ? 'evening' : mode;
+    this.currentLightingMode = normalized;
 
-    if (mode === 'day') {
+    if (normalized === 'day') {
       this.scene.background.setHex(0xdbeafe);
-      this.scene.fog.color.setHex(0xdbeafe);
       this.ambientLight.color.setHex(0xffffff);
-      this.ambientLight.intensity = 0.65;
+      this.ambientLight.intensity = 0.68;
       this.hemiLight.color.setHex(0xe0f2fe);
       this.hemiLight.groundColor.setHex(0x1e293b);
+      this.hemiLight.intensity = 0.55;
       this.sunLight.color.setHex(0xfffbeb);
       this.sunLight.intensity = 1.4;
+      this.sunLight.position.set(-110, 160, 90);
       this.renderer.toneMappingExposure = 1.1;
+      if (this.selectionHighlight) this.selectionHighlight.material.color.setHex(0x0284c7);
       // Day: street lamps OFF
       this.streetPointLights.forEach(pl => { pl.visible = false; pl.intensity = 0; });
-    } else if (mode === 'sunset') {
-      this.scene.background.setHex(0xfdba74); // Warm sunset orange
-      this.scene.fog.color.setHex(0xfdba74);
+    } else if (normalized === 'evening') {
+      this.scene.background.setHex(0xfdba74); // Warm golden-hour sky
       this.ambientLight.color.setHex(0xfed7aa);
-      this.ambientLight.intensity = 0.55;
-      this.sunLight.color.setHex(0xf97316); // Amber sun
-      this.sunLight.intensity = 1.8;
-      this.sunLight.position.set(-160, 45, 120);
-      this.renderer.toneMappingExposure = 1.2;
-      // Sunset: street lamps at low warm glow
-      this.streetPointLights.forEach(pl => { pl.visible = true; pl.intensity = 0.5; pl.color.setHex(0xfde68a); });
-    } else if (mode === 'night') {
+      this.ambientLight.intensity = 0.62;
+      this.hemiLight.color.setHex(0xfdba74);
+      this.hemiLight.groundColor.setHex(0x3b2314);
+      this.hemiLight.intensity = 0.5;
+      this.sunLight.color.setHex(0xfb923c); // Warm golden-hour sun
+      this.sunLight.intensity = 1.7;
+      this.sunLight.position.set(-150, 58, 115);
+      this.renderer.toneMappingExposure = 1.18;
+      if (this.selectionHighlight) this.selectionHighlight.material.color.setHex(0x0ea5e9);
+      // Evening: street lamps at subtle warm glow
+      this.streetPointLights.forEach(pl => { pl.visible = true; pl.intensity = 0.65; pl.color.setHex(0xfde68a); });
+    } else if (normalized === 'night') {
       this.scene.background.setHex(0x090d16); // Deep midnight blue
-      this.scene.fog.color.setHex(0x090d16);
       this.ambientLight.color.setHex(0x38bdf8);
-      this.ambientLight.intensity = 0.18;
+      this.ambientLight.intensity = 0.24;
       this.hemiLight.color.setHex(0x1e293b);
       this.hemiLight.groundColor.setHex(0x020617);
+      this.hemiLight.intensity = 0.45;
       this.sunLight.color.setHex(0x60a5fa);
-      this.sunLight.intensity = 0.35;
+      this.sunLight.intensity = 0.42;
+      this.sunLight.position.set(-110, 160, 90);
       this.renderer.toneMappingExposure = 1.4;
+      if (this.selectionHighlight) this.selectionHighlight.material.color.setHex(0x38bdf8);
       // Night: street lamps ON with warm amber glow
       this.streetPointLights.forEach(pl => { pl.visible = true; pl.intensity = 1.8; pl.color.setHex(0xfef9c3); });
     }

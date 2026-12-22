@@ -89,11 +89,11 @@ export const BUILDINGS_3D = [
     nodeId: 'NODE_CS_ENTRY'
   },
 
-  // 6. R.M. Shetty Block - Beside C.S. Building
+  // 6. R. N. Shetty Block - Beside C.S. Building
   {
     id: 'rm_shetty_block',
-    name: 'R.M. Shetty Block',
-    shortName: 'R.M. Shetty Block',
+    name: 'R. N. Shetty Block',
+    shortName: 'R. N. Shetty Block',
     category: 'academic',
     description: '3-storey modern academic block situated directly beside the C.S. Building with terracotta hipped roof, lecture halls, and faculty rooms, aligned horizontally with C.S. Building.',
     floors: 3,
@@ -418,7 +418,7 @@ export const WALKWAY_NODES_3D = [
   // North edge: z = -26
   { id: 'NODE_GROUND_NORTH', x: 0, y: 0, z: -26, label: 'North Promenade Center' },
   { id: 'NODE_CORRIDOR_SOUTH', x: 4, y: 0, z: -26, label: 'North Breezeway South' },
-  { id: 'NODE_RMSHETTY_ENTRY', x: 27, y: 0, z: -26, label: 'R.M. Shetty Block Entrance' },
+  { id: 'NODE_RMSHETTY_ENTRY', x: 27, y: 0, z: -26, label: 'R. N. Shetty Block Entrance' },
   { id: 'NODE_CS_ENTRY', x: -24, y: 0, z: -26, label: 'C.S. Building Main Entrance' },
   { id: 'NODE_PROM_NW', x: -38, y: 0, z: -26, label: 'Grand Promenade Northwest Corner' },
 

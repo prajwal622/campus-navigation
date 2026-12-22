@@ -2593,7 +2593,7 @@ export class BuildingBuilder {
   }
 
   // =========================================================================
-  // 21. R.M. SHETTY BLOCK (3-Storey Polytechnic & Academic Wing)
+  // 21. R. N. SHETTY BLOCK (3-Storey Polytechnic & Academic Wing)
   // =========================================================================
   buildRMShettyBlock(group, w, d, height, floors, config) {
     group.add(this.createPlinth(w, d, 0.6));
@@ -2625,7 +2625,7 @@ export class BuildingBuilder {
       group.add(col);
     }
 
-    const signTexture = this.createSignboardTexture('R.M. SHETTY BLOCK', 'POLYTECHNIC & VOCATIONAL SCIENCES');
+    const signTexture = this.createSignboardTexture('R. N. SHETTY BLOCK', 'POLYTECHNIC & VOCATIONAL SCIENCES');
     if (signTexture) {
       const signMat = new THREE.MeshStandardMaterial({ map: signTexture, roughness: 0.35 });
       const sign = new THREE.Mesh(new THREE.BoxGeometry(porticoW * 0.85, 1.2, 0.15), signMat);
