@@ -155,14 +155,14 @@ export class PathVisualizer3D {
     const borderMesh = new THREE.Mesh(borderGeo, borderMat);
     this.routeGroup.add(borderMesh);
 
-    // Bold, Wide, Solid Deep Navy Blue Ground-Level Navigation Strip (2.5m wide on 3.2m walkway)
+    // Bold, Wide, Solid #F53636 Ground-Level Navigation Strip (2.5m wide on 3.2m walkway)
     const ribbonGeo = this._buildRibbonGeometry(sampledPts, 1.25, 0.13, 0.24);
     const ribbonMat = new THREE.MeshStandardMaterial({
-      color: 0x172554,
-      emissive: 0x1e3a8a,
-      emissiveIntensity: 0.5,
-      roughness: 0.35,
-      metalness: 0.12,
+      color: 0xf53636,
+      emissive: 0xf53636,
+      emissiveIntensity: 0.35,
+      roughness: 0.4,
+      metalness: 0.08,
       side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -2,
