@@ -140,13 +140,13 @@ export class PathVisualizer3D {
     const sampleCount = Math.max(80, Math.ceil(totalLen * 2.5));
     const sampledPts = this.curve.getSpacedPoints(sampleCount);
 
-    // Subtle crisp light border strip underneath for high contrast in Day, Evening & Night modes
+    // Thin Crisp White Outer Border (#FFFFFF) for high contrast in Day, Evening & Night modes
     const borderGeo = this._buildRibbonGeometry(sampledPts, 1.40, 0.115, 0.16);
     const borderMat = new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      emissive: 0x94a3b8,
-      emissiveIntensity: 0.2,
-      roughness: 0.6,
+      color: 0xffffff,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.25,
+      roughness: 0.5,
       side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -155,13 +155,13 @@ export class PathVisualizer3D {
     const borderMesh = new THREE.Mesh(borderGeo, borderMat);
     this.routeGroup.add(borderMesh);
 
-    // Bold, Wide, Solid #F53636 Ground-Level Navigation Strip (2.5m wide on 3.2m walkway)
+    // Bold, Wide, Solid Royal Blue (#2563EB) Ground-Level Navigation Strip (2.5m wide on 3.2m walkway)
     const ribbonGeo = this._buildRibbonGeometry(sampledPts, 1.25, 0.13, 0.24);
     const ribbonMat = new THREE.MeshStandardMaterial({
-      color: 0xf53636,
-      emissive: 0xf53636,
+      color: 0x2563eb,
+      emissive: 0x1d4ed8,
       emissiveIntensity: 0.35,
-      roughness: 0.4,
+      roughness: 0.38,
       metalness: 0.08,
       side: THREE.DoubleSide,
       polygonOffset: true,
