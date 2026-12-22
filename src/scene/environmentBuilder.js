@@ -66,9 +66,9 @@ export class EnvironmentBuilder {
       metalness: 0.08
     });
     this.matTempleCoping = new THREE.MeshStandardMaterial({
-      color: 0xc78254, // Soft warm terracotta coping stone
-      roughness: 0.6,
-      metalness: 0.1
+      color: 0xc48656, // Soft muted warm terracotta coping stone
+      roughness: 0.65,
+      metalness: 0.08
     });
     this.matTempleBrass = new THREE.MeshStandardMaterial({
       color: 0xf59e0b, // Ceremonial sacred brass
@@ -241,7 +241,7 @@ export class EnvironmentBuilder {
     const wallThick = 0.45;
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 });
     const pillarMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 });
-    const capMat = new THREE.MeshStandardMaterial({ color: 0xd98a6c, roughness: 0.65 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xd99a68, roughness: 0.7 });
 
     // West Wall (from z = -124 to z = 88, length = 212)
     const wallW = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallH, 212), wallMat);

@@ -31,17 +31,17 @@ export class BuildingBuilder {
       metalness: 0.15
     });
 
-    // Terracotta Roofing Materials (Soft muted warm terracotta palette)
+    // Terracotta Roofing Materials (Soft muted warm architectural orange ~#D99A68)
     this.matRoofTerracotta = new THREE.MeshStandardMaterial({
-      color: 0xd98a6c, // Soft muted terracotta tile
-      roughness: 0.68,
-      metalness: 0.05
+      color: 0xd99a68, // Muted warm architectural terracotta/orange
+      roughness: 0.72,
+      metalness: 0.04
     });
 
     this.matRoofTerracottaDark = new THREE.MeshStandardMaterial({
-      color: 0xb5694f, // Muted terracotta ridge capping & fascia
-      roughness: 0.72,
-      metalness: 0.05
+      color: 0xc08252, // Subtle darker ridge capping & fascia
+      roughness: 0.75,
+      metalness: 0.04
     });
 
     this.matRoofWhite = new THREE.MeshStandardMaterial({
@@ -99,9 +99,9 @@ export class BuildingBuilder {
 
     // Temple Sacred Materials
     this.matTempleStone = new THREE.MeshStandardMaterial({
-      color: 0xdca668, // Soft warm sandstone / ochre
-      roughness: 0.7,
-      metalness: 0.08
+      color: 0xd9a16c, // Soft warm sandstone / ochre
+      roughness: 0.72,
+      metalness: 0.06
     });
 
     this.matTempleGold = new THREE.MeshStandardMaterial({
@@ -170,9 +170,9 @@ export class BuildingBuilder {
 
     // Running Track & Physical Scale Model Finishes
     this.matTrackClay = new THREE.MeshStandardMaterial({
-      color: 0xc97b5f, // Soft muted athletic clay running track
+      color: 0xcf8e5d, // Soft muted earthy athletic clay running track
       roughness: 0.88,
-      metalness: 0.05
+      metalness: 0.04
     });
 
     this.matTrackLine = new THREE.MeshBasicMaterial({
@@ -195,8 +195,8 @@ export class BuildingBuilder {
     });
 
     this.matOrangeRoof = new THREE.MeshStandardMaterial({
-      color: 0xe0966c, // Soft muted apricot-terracotta hip roof
-      roughness: 0.65
+      color: 0xd99a68, // Soft muted warm orange hip roof
+      roughness: 0.7
     });
 
     this.matBenchWood = new THREE.MeshStandardMaterial({
@@ -1743,7 +1743,7 @@ export class BuildingBuilder {
     // Soft warm terracotta accent band at mid-height
     const bandGeo = new THREE.BoxGeometry(w + 0.3, 0.55, d + 0.3);
     const band = new THREE.Mesh(bandGeo, new THREE.MeshStandardMaterial({
-      color: 0xe5a278, roughness: 0.65, metalness: 0.05
+      color: 0xd99a68, roughness: 0.7, metalness: 0.04
     }));
     band.position.y = height * 0.5;
     group.add(band);

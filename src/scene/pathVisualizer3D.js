@@ -107,12 +107,12 @@ export class PathVisualizer3D {
       if (i > 0) {
         const prev = (i - 1) * 4;
         const curr = i * 4;
-        // Top face (1-2)
-        indices.push(prev + 1, curr + 1, curr + 2, prev + 1, curr + 2, prev + 2);
-        // Left wall (0-1)
-        indices.push(prev + 0, curr + 0, curr + 1, prev + 0, curr + 1, prev + 1);
-        // Right wall (2-3)
-        indices.push(prev + 2, curr + 2, curr + 3, prev + 2, curr + 3, prev + 3);
+        // Top face (+Y normal)
+        indices.push(prev + 1, curr + 2, curr + 1, prev + 1, prev + 2, curr + 2);
+        // Left wall
+        indices.push(prev + 0, curr + 1, curr + 0, prev + 0, prev + 1, curr + 1);
+        // Right wall
+        indices.push(prev + 2, curr + 3, curr + 2, prev + 2, prev + 3, curr + 3);
       }
     }
 
@@ -141,12 +141,13 @@ export class PathVisualizer3D {
     const sampledPts = this.curve.getSpacedPoints(sampleCount);
 
     // Subtle crisp light border strip underneath for high contrast in Day, Evening & Night modes
-    const borderGeo = this._buildRibbonGeometry(sampledPts, 1.08, 0.112, 0.15);
+    const borderGeo = this._buildRibbonGeometry(sampledPts, 1.40, 0.115, 0.16);
     const borderMat = new THREE.MeshStandardMaterial({
       color: 0xe2e8f0,
       emissive: 0x94a3b8,
-      emissiveIntensity: 0.18,
+      emissiveIntensity: 0.2,
       roughness: 0.6,
+      side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1
@@ -154,14 +155,15 @@ export class PathVisualizer3D {
     const borderMesh = new THREE.Mesh(borderGeo, borderMat);
     this.routeGroup.add(borderMesh);
 
-    // Wide, Solid Deep Navy Blue Ground-Level Navigation Strip (1.84m wide on 3.2m walkway)
-    const ribbonGeo = this._buildRibbonGeometry(sampledPts, 0.92, 0.125, 0.225);
+    // Bold, Wide, Solid Deep Navy Blue Ground-Level Navigation Strip (2.5m wide on 3.2m walkway)
+    const ribbonGeo = this._buildRibbonGeometry(sampledPts, 1.25, 0.13, 0.24);
     const ribbonMat = new THREE.MeshStandardMaterial({
       color: 0x172554,
       emissive: 0x1e3a8a,
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.5,
       roughness: 0.35,
       metalness: 0.12,
+      side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2
@@ -175,7 +177,7 @@ export class PathVisualizer3D {
       { pt: points[0], color: 0x059669 },
       { pt: points[points.length - 1], color: 0xdc2626 }
     ].forEach(({ pt, color }) => {
-      const padGeo = new THREE.CylinderGeometry(1.05, 1.05, 0.10, 24);
+      const padGeo = new THREE.CylinderGeometry(1.35, 1.35, 0.12, 24);
       const padMat = new THREE.MeshStandardMaterial({
         color,
         emissive: color,
@@ -183,7 +185,7 @@ export class PathVisualizer3D {
         roughness: 0.35
       });
       const pad = new THREE.Mesh(padGeo, padMat);
-      pad.position.set(pt.x, 0.17, pt.z);
+      pad.position.set(pt.x, 0.19, pt.z);
       this.routeGroup.add(pad);
     });
 
