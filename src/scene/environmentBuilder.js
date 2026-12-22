@@ -9,17 +9,17 @@ export class EnvironmentBuilder {
   }
 
   initMaterials() {
-    // Lush Campus Lawn Grass
+    // Campus Lawn Grass (#66845B Natural Olive Green)
     this.matGrass = new THREE.MeshStandardMaterial({
-      color: 0x2e7d32, // Lush natural green lawn
+      color: 0x66845b,
       roughness: 0.9,
-      metalness: 0.05
+      metalness: 0.04
     });
 
     this.matGrassLight = new THREE.MeshStandardMaterial({
-      color: 0x388e3c,
+      color: 0x66845b,
       roughness: 0.9,
-      metalness: 0.05
+      metalness: 0.04
     });
 
     // Paved Pedestrian Walkway Pavers
@@ -341,12 +341,12 @@ export class EnvironmentBuilder {
     cabin.position.set(-14, cabinH / 2, 84);
     group.add(cabin);
 
-    // Rooftop for Security Cabin (#647C8F)
+    // Rooftop for Security Cabin (#D18445)
     const cabinRoofMat = new THREE.MeshStandardMaterial({
-      color: 0x647c8f,
-      emissive: 0x1e293b,
+      color: 0xd18445,
+      emissive: 0x3a200c,
       emissiveIntensity: 0.14,
-      roughness: 0.62
+      roughness: 0.60
     });
     const cabinRoof = new THREE.Mesh(new THREE.ConeGeometry(3.0, 1.2, 4), cabinRoofMat);
     cabinRoof.rotation.y = Math.PI / 4;

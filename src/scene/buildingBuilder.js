@@ -31,29 +31,29 @@ export class BuildingBuilder {
       metalness: 0.15
     });
 
-    // Custom Rooftop Materials (#647C8F muted slate blue-grey across campus rooftops; Admin Block kept white)
+    // Custom Rooftop Materials (#D18445 Warm Orange across campus rooftops; Admin Block kept white)
     this.matRoofTerracotta = new THREE.MeshStandardMaterial({
-      color: 0x647c8f,
-      emissive: 0x1e293b,
+      color: 0xd18445,
+      emissive: 0x3a200c,
       emissiveIntensity: 0.14,
-      roughness: 0.62,
-      metalness: 0.08
+      roughness: 0.60,
+      metalness: 0.05
     });
 
     this.matRoofTerracottaDark = new THREE.MeshStandardMaterial({
-      color: 0x647c8f,
-      emissive: 0x16202a,
+      color: 0xd18445,
+      emissive: 0x2e1909,
       emissiveIntensity: 0.12,
-      roughness: 0.72,
-      metalness: 0.08
+      roughness: 0.70,
+      metalness: 0.05
     });
 
     this.matRoofWhite = new THREE.MeshStandardMaterial({
-      color: 0x647c8f,
-      emissive: 0x1e293b,
+      color: 0xd18445,
+      emissive: 0x3a200c,
       emissiveIntensity: 0.14,
-      roughness: 0.62,
-      metalness: 0.08
+      roughness: 0.60,
+      metalness: 0.05
     });
 
     this.matRoofSlate = new THREE.MeshStandardMaterial({
@@ -103,10 +103,12 @@ export class BuildingBuilder {
       metalness: 0.1
     });
 
-    // Temple Sacred Materials
+    // Temple Sacred Materials (#C8753D Terracotta Orange)
     this.matTempleStone = new THREE.MeshStandardMaterial({
-      color: 0xd9a16c, // Soft warm sandstone / ochre
-      roughness: 0.72,
+      color: 0xc8753d,
+      emissive: 0x331b0b,
+      emissiveIntensity: 0.12,
+      roughness: 0.68,
       metalness: 0.06
     });
 
@@ -201,10 +203,10 @@ export class BuildingBuilder {
     });
 
     this.matOrangeRoof = new THREE.MeshStandardMaterial({
-      color: 0x647c8f,
-      emissive: 0x1e293b,
+      color: 0xd18445,
+      emissive: 0x3a200c,
       emissiveIntensity: 0.14,
-      roughness: 0.62
+      roughness: 0.60
     });
 
     this.matBenchWood = new THREE.MeshStandardMaterial({
@@ -771,7 +773,7 @@ export class BuildingBuilder {
     const courtD = sideWingD - 1;
     const lawnGeo = new THREE.BoxGeometry(courtW, 0.15, courtD);
     const lawn = new THREE.Mesh(lawnGeo, new THREE.MeshStandardMaterial({
-      color: 0x388e3c,
+      color: 0x66845b,
       roughness: 0.9
     }));
     lawn.position.set(0, 0.08, wingThick / 2);
@@ -850,7 +852,7 @@ export class BuildingBuilder {
 
     // Inner Landscaped Courtyard
     const courtLawn = new THREE.Mesh(new THREE.BoxGeometry(courtW, 0.15, courtD), new THREE.MeshStandardMaterial({
-      color: 0x2e7d32,
+      color: 0x66845b,
       roughness: 0.9
     }));
     courtLawn.position.set(0, 0.08, 0);
@@ -1284,7 +1286,7 @@ export class BuildingBuilder {
       const tierW = (mandapaW * 0.75) * (1 - t * 0.16);
       const tierH = 0.65;
       const tierGeo = new THREE.BoxGeometry(tierW, tierH, tierW);
-      const tierMesh = new THREE.Mesh(tierGeo, t % 2 === 0 ? this.matRoofTerracotta : this.matTempleStone);
+      const tierMesh = new THREE.Mesh(tierGeo, this.matTempleStone);
       tierMesh.position.y = startY + t * tierH + tierH / 2;
       group.add(tierMesh);
     }
@@ -1550,7 +1552,7 @@ export class BuildingBuilder {
 
       // Rich Soil / Lawn Inset
       const lawnGeo = new THREE.BoxGeometry(parterreW - 0.6, 0.15, parterreD - 0.6);
-      const lawn = new THREE.Mesh(lawnGeo, new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 }));
+      const lawn = new THREE.Mesh(lawnGeo, new THREE.MeshStandardMaterial({ color: 0x66845b, roughness: 0.9 }));
       lawn.position.set(parterreX, parterreH + 0.08, parterreZ);
       group.add(lawn);
 
@@ -1716,7 +1718,7 @@ export class BuildingBuilder {
       const lawnZ = wingD / 2 + porticoD + lawnD / 2 + 0.5;
 
       const lawnGeo = new THREE.BoxGeometry(lawnW, 0.2, lawnD);
-      const lawnMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.85 });
+      const lawnMat = new THREE.MeshStandardMaterial({ color: 0x66845b, roughness: 0.85 });
       const lawn = new THREE.Mesh(lawnGeo, lawnMat);
       lawn.position.set(wingX, 0.1, lawnZ);
       group.add(lawn);
@@ -2204,14 +2206,14 @@ export class BuildingBuilder {
       }
     }
 
-    // Arched Canopy Roof (#647C8F)
+    // Arched Canopy Roof (#D18445)
     const roofCurveGeo = new THREE.CylinderGeometry(shedD / 2 + 0.2, shedD / 2 + 0.2, shedW + 0.6, 16, 1, false, 0, Math.PI);
     const roofMat = new THREE.MeshStandardMaterial({
-      color: 0x647c8f,
-      emissive: 0x1e293b,
+      color: 0xd18445,
+      emissive: 0x3a200c,
       emissiveIntensity: 0.14,
-      metalness: 0.1,
-      roughness: 0.62,
+      metalness: 0.08,
+      roughness: 0.60,
       side: THREE.DoubleSide
     });
     const canopy = new THREE.Mesh(roofCurveGeo, roofMat);
@@ -2263,7 +2265,7 @@ export class BuildingBuilder {
     const courtW = w - eastWingW - 1;
     const courtD = eastWingD - 1;
     const courtLawn = new THREE.Mesh(new THREE.BoxGeometry(courtW, 0.12, courtD), new THREE.MeshStandardMaterial({
-      color: 0x388e3c,
+      color: 0x66845b,
       roughness: 0.9
     }));
     courtLawn.position.set(-eastWingW / 2, 0.06, northWingD / 2);
