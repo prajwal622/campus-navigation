@@ -15,47 +15,162 @@ export class PathVisualizer3D {
   }
 
   /**
-   * Render an animated 3D glowing path ribbon hugging the walkways
+   * Build a CurvePath that follows straight walkway centerlines exactly and
+   * uses tight corner fillets (<= 1.15m) that stay strictly inside walkway junctions.
+   */
+  _buildAlignedCurve(points) {
+    const curvePath = new THREE.CurvePath();
+    if (points.length < 2) return curvePath;
+
+    let prevEnd = points[0].clone();
+
+    for (let i = 1; i < points.length - 1; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      const c = points[i + 1];
+
+      const vIn = new THREE.Vector3().subVectors(b, a);
+      const vOut = new THREE.Vector3().subVectors(c, b);
+      const lenIn = vIn.length();
+      const lenOut = vOut.length();
+      if (lenIn < 0.01 || lenOut < 0.01) continue;
+
+      const dirIn = vIn.clone().divideScalar(lenIn);
+      const dirOut = vOut.clone().divideScalar(lenOut);
+      const dot = dirIn.dot(dirOut);
+
+      // Straight continuation: keep exact segment without corner fillet
+      if (dot > 0.995) {
+        if (prevEnd.distanceTo(b) > 0.01) {
+          curvePath.add(new THREE.LineCurve3(prevEnd, b.clone()));
+          prevEnd = b.clone();
+        }
+        continue;
+      }
+
+      // Tight fillet inside the 3.2m-wide walkway junction
+      const fillet = Math.min(1.15, lenIn * 0.3, lenOut * 0.3);
+      const bIn = b.clone().addScaledVector(dirIn, -fillet);
+      const bOut = b.clone().addScaledVector(dirOut, fillet);
+
+      if (prevEnd.distanceTo(bIn) > 0.01) {
+        curvePath.add(new THREE.LineCurve3(prevEnd, bIn));
+      }
+      curvePath.add(new THREE.QuadraticBezierCurve3(bIn, b.clone(), bOut));
+      prevEnd = bOut;
+    }
+
+    const last = points[points.length - 1];
+    if (prevEnd.distanceTo(last) > 0.01) {
+      curvePath.add(new THREE.LineCurve3(prevEnd, last.clone()));
+    }
+
+    return curvePath;
+  }
+
+  /**
+   * Build a flat, ground-hugging 3D ribbon mesh (top + side bevels) centered
+   * directly on top of the y=0.10 walkway surface with zero z-fighting.
+   */
+  _buildRibbonGeometry(pts, halfWidth = 0.52, bottomY = 0.118, topY = 0.185) {
+    const positions = [];
+    const indices = [];
+
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const pPrev = pts[Math.max(0, i - 1)];
+      const pNext = pts[Math.min(pts.length - 1, i + 1)];
+
+      let tx = pNext.x - pPrev.x;
+      let tz = pNext.z - pPrev.z;
+      const tLen = Math.hypot(tx, tz) || 1;
+      tx /= tLen;
+      tz /= tLen;
+
+      // Perpendicular right vector in XZ plane
+      const rx = -tz;
+      const rz = tx;
+
+      const lx = p.x - rx * halfWidth;
+      const lz = p.z - rz * halfWidth;
+      const rgtX = p.x + rx * halfWidth;
+      const rgtZ = p.z + rz * halfWidth;
+
+      // 4 vertices per cross-section: [0: left-bottom, 1: left-top, 2: right-top, 3: right-bottom]
+      positions.push(
+        lx, bottomY, lz,
+        lx, topY, lz,
+        rgtX, topY, rgtZ,
+        rgtX, bottomY, rgtZ
+      );
+
+      if (i > 0) {
+        const prev = (i - 1) * 4;
+        const curr = i * 4;
+        // Top face (1-2)
+        indices.push(prev + 1, curr + 1, curr + 2, prev + 1, curr + 2, prev + 2);
+        // Left wall (0-1)
+        indices.push(prev + 0, curr + 0, curr + 1, prev + 0, curr + 1, prev + 1);
+        // Right wall (2-3)
+        indices.push(prev + 2, curr + 2, curr + 3, prev + 2, curr + 3, prev + 3);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  /**
+   * Render a crisp, ground-hugging 3D navigation path aligned to campus walkways
    */
   drawRoute(pathNodes) {
     this.clearRoute();
 
     if (!pathNodes || pathNodes.length < 2) return;
 
-    // Create 3D points elevated cleanly above walkways and ground
-    const points = pathNodes.map(node => new THREE.Vector3(node.x, 0.45, node.z));
+    // Ground-level centerline points along the walkway network (walkway top surface = 0.10m)
+    const points = pathNodes.map(node => new THREE.Vector3(node.x, 0.15, node.z));
 
-    // Smooth spline curve through waypoints
-    this.curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.2);
+    // Exact centerline CurvePath with tight junction fillets
+    this.curve = this._buildAlignedCurve(points);
+    const totalLen = Math.max(1, this.curve.getLength());
+    const sampleCount = Math.max(48, Math.ceil(totalLen * 1.5));
+    const sampledPts = this.curve.getSpacedPoints(sampleCount);
 
-    // Deep Navy Blue Route Tube (high contrast against walkways, grass, and roads)
-    const tubeGeo = new THREE.TubeGeometry(this.curve, points.length * 16, 0.48, 12, false);
-    const tubeMat = new THREE.MeshStandardMaterial({
+    // Deep Navy Blue Ground-Hugging Route Ribbon
+    const ribbonGeo = this._buildRibbonGeometry(sampledPts, 0.52, 0.118, 0.185);
+    const ribbonMat = new THREE.MeshStandardMaterial({
       color: 0x1e3a8a,
       emissive: 0x172554,
       emissiveIntensity: 0.35,
-      roughness: 0.35,
-      metalness: 0.15
+      roughness: 0.4,
+      metalness: 0.12,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
     });
 
-    const routeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+    const routeMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
     this.routeGroup.add(routeMesh);
 
-    // Junction Waypoint Spheres (consistent dark navy along path; start green / dest red)
-    points.forEach((pt, i) => {
-      const isStart = i === 0;
-      const isDest = i === points.length - 1;
-      const r = isStart || isDest ? 0.72 : 0.50;
-      const dotGeo = new THREE.SphereGeometry(r, 16, 16);
-      const dotMat = new THREE.MeshStandardMaterial({
-        color: isStart ? 0x059669 : isDest ? 0xdc2626 : 0x1e3a8a,
-        emissive: isStart ? 0x059669 : isDest ? 0xdc2626 : 0x172554,
+    // Start (green) & Destination (red) ground pads
+    [
+      { pt: points[0], color: 0x059669 },
+      { pt: points[points.length - 1], color: 0xdc2626 }
+    ].forEach(({ pt, color }) => {
+      const padGeo = new THREE.CylinderGeometry(0.72, 0.72, 0.08, 20);
+      const padMat = new THREE.MeshStandardMaterial({
+        color,
+        emissive: color,
         emissiveIntensity: 0.35,
         roughness: 0.35
       });
-      const dot = new THREE.Mesh(dotGeo, dotMat);
-      dot.position.copy(pt);
-      this.routeGroup.add(dot);
+      const pad = new THREE.Mesh(padGeo, padMat);
+      pad.position.set(pt.x, 0.15, pt.z);
+      this.routeGroup.add(pad);
     });
 
     // 3D Floating "A" and "B" Marker Pins
@@ -71,7 +186,7 @@ export class PathVisualizer3D {
     this.routeGroup.add(this.destPin);
 
     // Animated Walking Pulse Dot travelling along the path
-    const pulseGeo = new THREE.SphereGeometry(0.6, 16, 16);
+    const pulseGeo = new THREE.SphereGeometry(0.38, 14, 14);
     const pulseMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     this.pulseMesh = new THREE.Mesh(pulseGeo, pulseMat);
     this.routeGroup.add(this.pulseMesh);
