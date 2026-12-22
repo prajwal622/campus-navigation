@@ -404,12 +404,14 @@ export class EnvironmentBuilder {
     const roadGroup = new THREE.Group();
     roadGroup.name = 'external_highway_group';
 
-    // South External Public Highway (Outside campus boundary)
+    // South External Public Highway (Aligned strictly to campus boundary: x = -144 to x = +118)
     // Front boundary wall is at z = 88.
     // Pedestrian sidewalk outside campus: z = 89 to z = 96.
     // Highway spans z = 97 to z = 117 (depth 20m, center at z = 107).
-    // Width: 360m (from x = -180 to +180).
-    const roadW = 360;
+    const roadMinX = -144;
+    const roadMaxX = 118;
+    const roadW = roadMaxX - roadMinX; // 262m
+    const roadCenterX = (roadMinX + roadMaxX) / 2; // -13
     const roadD = 20;
     const roadZ = 107;
     const roadY = 0.05;
@@ -417,7 +419,7 @@ export class EnvironmentBuilder {
     // Asphalt Highway Surface (calibrated box at y = 0.05, top surface at y = 0.100m)
     const roadGeo = new THREE.BoxGeometry(roadW, 0.1, roadD);
     const roadMesh = new THREE.Mesh(roadGeo, this.matRoad);
-    roadMesh.position.set(0, roadY, roadZ);
+    roadMesh.position.set(roadCenterX, roadY, roadZ);
     roadMesh.receiveShadow = true;
     roadGroup.add(roadMesh);
 
@@ -425,7 +427,7 @@ export class EnvironmentBuilder {
     for (let side of [-1, 1]) {
       const curbGeo = new THREE.BoxGeometry(roadW, 0.25, 0.4);
       const curb = new THREE.Mesh(curbGeo, this.matConcrete);
-      curb.position.set(0, roadY + 0.12, roadZ + side * (roadD / 2 - 0.2));
+      curb.position.set(roadCenterX, roadY + 0.12, roadZ + side * (roadD / 2 - 0.2));
       roadGroup.add(curb);
     }
 
@@ -447,18 +449,18 @@ export class EnvironmentBuilder {
       roadGroup.add(aCurb);
     }
 
-    // Paved Sidewalk flanking Entrance (West & East of the Main Gate Apron)
-    // West Sidewalk: x = -160 to x = -16 (width = 144m, center = -88)
-    const walkWestGeo = new THREE.BoxGeometry(144, 0.12, 7.0);
+    // Paved Sidewalk flanking Entrance (trimmed to x = -144 and x = +118)
+    // West Sidewalk: x = -144 to x = -16 (width = 128m, center = -80)
+    const walkWestGeo = new THREE.BoxGeometry(128, 0.12, 7.0);
     const walkWest = new THREE.Mesh(walkWestGeo, this.matWalkway);
-    walkWest.position.set(-88, roadY + 0.04, 92.5);
+    walkWest.position.set(-80, roadY + 0.04, 92.5);
     walkWest.receiveShadow = true;
     roadGroup.add(walkWest);
 
-    // East Sidewalk: x = +8 to x = +160 (width = 152m, center = 84)
-    const walkEastGeo = new THREE.BoxGeometry(152, 0.12, 7.0);
+    // East Sidewalk: x = +8 to x = +118 (width = 110m, center = 63)
+    const walkEastGeo = new THREE.BoxGeometry(110, 0.12, 7.0);
     const walkEast = new THREE.Mesh(walkEastGeo, this.matWalkway);
-    walkEast.position.set(84, roadY + 0.04, 92.5);
+    walkEast.position.set(63, roadY + 0.04, 92.5);
     walkEast.receiveShadow = true;
     roadGroup.add(walkEast);
 
@@ -469,21 +471,21 @@ export class EnvironmentBuilder {
     // Yellow Center Median Double Line (Dividing Eastbound & Westbound traffic)
     // Split cleanly around the pedestrian zebra crosswalk (skipping x = -9 to x = +1)
     for (let offset of [-0.35, 0.35]) {
-      // West median line (x = -180 to -9, width = 171m)
-      const yLineWest = new THREE.Mesh(new THREE.BoxGeometry(171, markH, 0.20), this.matRoadLineYellow);
-      yLineWest.position.set(-94.5, markY, roadZ + offset);
+      // West median line (x = -144 to -9, width = 135m, center = -76.5)
+      const yLineWest = new THREE.Mesh(new THREE.BoxGeometry(135, markH, 0.20), this.matRoadLineYellow);
+      yLineWest.position.set(-76.5, markY, roadZ + offset);
       roadGroup.add(yLineWest);
 
-      // East median line (x = +1 to +180, width = 179m)
-      const yLineEast = new THREE.Mesh(new THREE.BoxGeometry(179, markH, 0.20), this.matRoadLineYellow);
-      yLineEast.position.set(90.5, markY, roadZ + offset);
+      // East median line (x = +1 to +118, width = 117m, center = 59.5)
+      const yLineEast = new THREE.Mesh(new THREE.BoxGeometry(117, markH, 0.20), this.matRoadLineYellow);
+      yLineEast.position.set(59.5, markY, roadZ + offset);
       roadGroup.add(yLineEast);
     }
 
-    // White Solid Outer Shoulder Lines (Full road length)
+    // White Solid Outer Shoulder Lines (Full trimmed road length)
     for (let side of [-1, 1]) {
       const whiteEdge = new THREE.Mesh(new THREE.BoxGeometry(roadW, markH, 0.22), this.matRoadLineWhite);
-      whiteEdge.position.set(0, markY, roadZ + side * (roadD / 2 - 1.2));
+      whiteEdge.position.set(roadCenterX, markY, roadZ + side * (roadD / 2 - 1.2));
       roadGroup.add(whiteEdge);
     }
 
@@ -491,12 +493,13 @@ export class EnvironmentBuilder {
     const dashLen = 4.0;
     const dashGap = 4.0;
     const totalDashes = Math.floor(roadW / (dashLen + dashGap));
-    const startX = -((totalDashes - 1) * (dashLen + dashGap)) / 2;
+    const startX = roadCenterX - ((totalDashes - 1) * (dashLen + dashGap)) / 2;
 
     for (let laneOffset of [-5.0, 5.0]) {
       for (let i = 0; i < totalDashes; i++) {
         const x = startX + i * (dashLen + dashGap);
-        // Skip dash in zebra crossing zone
+        // Keep dashes strictly inside road bounds and skip zebra crossing zone
+        if (x - dashLen / 2 < roadMinX + 1.5 || x + dashLen / 2 > roadMaxX - 1.5) continue;
         if (Math.abs(x - (-4)) < 6.0) continue;
 
         const dash = new THREE.Mesh(new THREE.BoxGeometry(dashLen, markH, 0.18), this.matRoadLineWhite);
