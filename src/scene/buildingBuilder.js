@@ -31,23 +31,29 @@ export class BuildingBuilder {
       metalness: 0.15
     });
 
-    // Terracotta Roofing Materials (Soft muted warm architectural orange ~#D99A68)
+    // Custom Rooftop Materials (#F53636 across all campus building rooftops)
     this.matRoofTerracotta = new THREE.MeshStandardMaterial({
-      color: 0xd99a68, // Muted warm architectural terracotta/orange
-      roughness: 0.72,
-      metalness: 0.04
+      color: 0xf53636,
+      emissive: 0x450a0a,
+      emissiveIntensity: 0.18,
+      roughness: 0.55,
+      metalness: 0.05
     });
 
     this.matRoofTerracottaDark = new THREE.MeshStandardMaterial({
-      color: 0xc08252, // Subtle darker ridge capping & fascia
-      roughness: 0.75,
-      metalness: 0.04
+      color: 0xf53636,
+      emissive: 0x3b0707,
+      emissiveIntensity: 0.15,
+      roughness: 0.68,
+      metalness: 0.05
     });
 
     this.matRoofWhite = new THREE.MeshStandardMaterial({
-      color: 0xf1f5f9, // Clean white roof for utility/canteen annexes
-      roughness: 0.6,
-      metalness: 0.1
+      color: 0xf53636,
+      emissive: 0x450a0a,
+      emissiveIntensity: 0.18,
+      roughness: 0.55,
+      metalness: 0.05
     });
 
     this.matRoofSlate = new THREE.MeshStandardMaterial({
@@ -195,8 +201,10 @@ export class BuildingBuilder {
     });
 
     this.matOrangeRoof = new THREE.MeshStandardMaterial({
-      color: 0xd99a68, // Soft muted warm orange hip roof
-      roughness: 0.7
+      color: 0xf53636,
+      emissive: 0x450a0a,
+      emissiveIntensity: 0.18,
+      roughness: 0.55
     });
 
     this.matBenchWood = new THREE.MeshStandardMaterial({
@@ -888,10 +896,10 @@ export class BuildingBuilder {
     parapet.position.set(0, totalH + parapetH / 2, 0);
     group.add(parapet);
 
-    // Parapet Dark Coping Stone Slab
-    const copingGeo = new THREE.BoxGeometry(totalW + 0.6, 0.2, totalD + 0.6);
-    const coping = new THREE.Mesh(copingGeo, this.matFrame);
-    coping.position.set(0, totalH + parapetH + 0.1, 0);
+    // Parapet Rooftop Slab (#F53636)
+    const copingGeo = new THREE.BoxGeometry(totalW + 0.6, 0.25, totalD + 0.6);
+    const coping = new THREE.Mesh(copingGeo, this.matRoofTerracotta);
+    coping.position.set(0, totalH + parapetH + 0.12, 0);
     group.add(coping);
 
     // B. LEFT & CENTER SECTION: Open Access Balconies & Exposed Column Arcade
@@ -1407,6 +1415,14 @@ export class BuildingBuilder {
     cParapet.position.set(0, centerH + 1.2, 0);
     group.add(cParapet);
 
+    // Central Rooftop Slab (#F53636)
+    const cRoofCap = new THREE.Mesh(
+      new THREE.BoxGeometry(centerW + 0.7, 0.22, centerD + 0.7),
+      this.matRoofTerracotta
+    );
+    cRoofCap.position.set(0, centerH + 1.9, 0);
+    group.add(cRoofCap);
+
     // Raised Square Drum atop Central Roof
     const drumW = 9;
     const drumD = 9;
@@ -1591,6 +1607,14 @@ export class BuildingBuilder {
       wParapet.position.set(wingX, wingH + 1.1, 0);
       group.add(wParapet);
 
+      // Wing Rooftop Slab (#F53636)
+      const wRoofCap = new THREE.Mesh(
+        new THREE.BoxGeometry(wingW + 0.5, 0.22, wingD + 0.5),
+        this.matRoofTerracotta
+      );
+      wRoofCap.position.set(wingX, wingH + 1.7, 0);
+      group.add(wRoofCap);
+
       // Cornice band between floors
       const corniceGeo = new THREE.BoxGeometry(wingW + 0.6, 0.35, wingD + 0.6);
       const cornice = new THREE.Mesh(corniceGeo, this.matOfficeWhite);
@@ -1605,7 +1629,7 @@ export class BuildingBuilder {
       group.add(bDrum);
 
       const bDomeGeo = new THREE.SphereGeometry(bDomeRadius, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52);
-      const bDome = new THREE.Mesh(bDomeGeo, this.matOfficeBlueDome);
+      const bDome = new THREE.Mesh(bDomeGeo, this.matRoofTerracotta);
       bDome.position.set(wingX, wingH + 1.5, 0);
       group.add(bDome);
 
@@ -2196,12 +2220,14 @@ export class BuildingBuilder {
       }
     }
 
-    // Arched Canopy Roof
+    // Arched Canopy Roof (#F53636)
     const roofCurveGeo = new THREE.CylinderGeometry(shedD / 2 + 0.2, shedD / 2 + 0.2, shedW + 0.6, 16, 1, false, 0, Math.PI);
     const roofMat = new THREE.MeshStandardMaterial({
-      color: 0x94a3b8,
-      metalness: 0.7,
-      roughness: 0.35,
+      color: 0xf53636,
+      emissive: 0x450a0a,
+      emissiveIntensity: 0.18,
+      metalness: 0.1,
+      roughness: 0.55,
       side: THREE.DoubleSide
     });
     const canopy = new THREE.Mesh(roofCurveGeo, roofMat);

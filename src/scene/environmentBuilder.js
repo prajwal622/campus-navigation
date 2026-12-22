@@ -341,8 +341,14 @@ export class EnvironmentBuilder {
     cabin.position.set(-14, cabinH / 2, 84);
     group.add(cabin);
 
-    // Terracotta Hipped Roof for Security Cabin
-    const cabinRoof = new THREE.Mesh(new THREE.ConeGeometry(3.0, 1.2, 4), capMat);
+    // Rooftop for Security Cabin (#F53636)
+    const cabinRoofMat = new THREE.MeshStandardMaterial({
+      color: 0xf53636,
+      emissive: 0x450a0a,
+      emissiveIntensity: 0.18,
+      roughness: 0.55
+    });
+    const cabinRoof = new THREE.Mesh(new THREE.ConeGeometry(3.0, 1.2, 4), cabinRoofMat);
     cabinRoof.rotation.y = Math.PI / 4;
     cabinRoof.position.set(-14, cabinH + 0.6, 84);
     group.add(cabinRoof);
