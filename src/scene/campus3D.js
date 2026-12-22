@@ -44,28 +44,37 @@ export class Campus3D {
   }
 
   init() {
+    // Mobile / coarse-pointer detection for GPU & rendering optimization
+    this.isMobileDevice = (
+      window.innerWidth <= 768 ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+    );
+
     // 1. Scene
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xdbeafe); // Soft sky blue
     this.scene.fog = new THREE.FogExp2(0xdbeafe, 0.0022);
 
     // 2. Camera
-    const aspect = this.container.clientWidth / this.container.clientHeight;
-    this.camera = new THREE.PerspectiveCamera(45, aspect, 0.5, 800);
+    const initW = Math.max(1, this.container.clientWidth || window.innerWidth);
+    const initH = Math.max(1, this.container.clientHeight || window.innerHeight);
+    const aspect = initW / initH;
+    this.camera = new THREE.PerspectiveCamera(45, aspect, 0.5, 900);
     this.camera.position.set(-85, 95, 145);
 
-    // 3. WebGL Renderer
+    // 3. WebGL Renderer (cap DPR on mobile to prevent excessive GPU fill-rate)
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !this.isMobileDevice || (window.devicePixelRatio || 1) < 2,
       logarithmicDepthBuffer: true,
       powerPreference: 'high-performance'
     });
-    this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobileDevice ? 1.5 : 2));
+    this.renderer.setSize(initW, initH);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
+    this.renderer.domElement.style.touchAction = 'none';
     this.container.appendChild(this.renderer.domElement);
 
     // 4. Camera Controller
@@ -100,10 +109,10 @@ export class Campus3D {
     const positions = this.environmentBuilder.streetlightPositions;
     if (!positions || positions.length === 0) return;
 
-    // Limit total PointLights to 12 for GPU performance (pick a representative spread)
-    // Pick every other lamp post up to 12
-    const stride = Math.max(1, Math.ceil(positions.length / 12));
-    const chosen = positions.filter((_, i) => i % stride === 0).slice(0, 12);
+    // Limit total PointLights for GPU performance (6 on mobile, 12 on desktop)
+    const maxLights = this.isMobileDevice ? 6 : 12;
+    const stride = Math.max(1, Math.ceil(positions.length / maxLights));
+    const chosen = positions.filter((_, i) => i % stride === 0).slice(0, maxLights);
 
     chosen.forEach(pos => {
       const pl = new THREE.PointLight(0xfef9c3, 0, 16, 2);
@@ -129,9 +138,10 @@ export class Campus3D {
     this.sunLight.position.set(-110, 160, 90);
     this.sunLight.castShadow = true;
 
-    // Shadow Frustum Setup
-    this.sunLight.shadow.mapSize.width = 2048;
-    this.sunLight.shadow.mapSize.height = 2048;
+    // Shadow Frustum Setup (1024 on mobile to save VRAM/bandwidth, 2048 on desktop)
+    const shadowSize = this.isMobileDevice ? 1024 : 2048;
+    this.sunLight.shadow.mapSize.width = shadowSize;
+    this.sunLight.shadow.mapSize.height = shadowSize;
     this.sunLight.shadow.camera.near = 10;
     this.sunLight.shadow.camera.far = 400;
 
@@ -381,32 +391,69 @@ export class Campus3D {
   }
 
   initEvents() {
-    // Window resize
-    window.addEventListener('resize', () => {
-      const w = this.container.clientWidth;
-      const h = this.container.clientHeight;
+    // Shared resize handler (supports window resize, orientation changes, and mobile address bar)
+    const handleResize = () => {
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = this.container.clientHeight || window.innerHeight;
+      if (w <= 0 || h <= 0) return;
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
+      if (this.cameraController && this.cameraController.updateResponsiveLimits) {
+        this.cameraController.updateResponsiveLimits();
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(handleResize, 120);
+      setTimeout(handleResize, 350);
+    });
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(handleResize);
+      ro.observe(this.container);
+    }
+
+    // Handle WebGL context loss/restore gracefully on mobile GPUs
+    this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
     });
 
-    // Pointer tracking to distinguish deliberate clicks from drag gestures
+    // Pointer tracking to distinguish deliberate taps/clicks from orbit/pinch gestures
+    const activePointers = new Set();
     let pointerDownPos = { x: 0, y: 0 };
     let pointerDownTime = 0;
     let isPointerDragging = false;
+    let wasMultiTouch = false;
 
     this.renderer.domElement.addEventListener('pointerdown', (e) => {
+      activePointers.add(e.pointerId);
+      if (activePointers.size > 1) {
+        // Multi-touch gesture (pinch/pan) — suppress tap-to-select
+        wasMultiTouch = true;
+        isPointerDragging = true;
+        return;
+      }
       pointerDownPos = { x: e.clientX, y: e.clientY };
       pointerDownTime = performance.now();
       isPointerDragging = false;
+      wasMultiTouch = false;
     });
 
-    // Pointer move for hover raycasting
+    // Pointer move for hover raycasting (mouse only to avoid stuck tooltips & perf hit on touch)
     this.renderer.domElement.addEventListener('pointermove', (e) => {
+      if (activePointers.size > 1) {
+        wasMultiTouch = true;
+        isPointerDragging = true;
+        return;
+      }
+      const slop = e.pointerType === 'touch' ? 10 : 6;
       const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-      if (dist > 6) {
+      if (dist > slop) {
         isPointerDragging = true;
       }
+
+      if (e.pointerType !== 'mouse') return;
 
       const rect = this.renderer.domElement.getBoundingClientRect();
       this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -414,17 +461,34 @@ export class Campus3D {
       this.checkHover();
     });
 
-    // Pointer up for reliable building selection and smooth click-to-zoom
+    this.renderer.domElement.addEventListener('pointercancel', (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 0) {
+        wasMultiTouch = false;
+        isPointerDragging = false;
+      }
+    });
+
+    // Pointer up for reliable building selection and smooth click/tap-to-zoom
     let lastSelectTime = 0;
     this.renderer.domElement.addEventListener('pointerup', (e) => {
-      // Ensure click was on the canvas itself, not bubbled from any UI element
+      activePointers.delete(e.pointerId);
+
+      // Suppress selection during or immediately after multi-touch pinch/pan
+      if (wasMultiTouch || activePointers.size > 0) {
+        if (activePointers.size === 0) wasMultiTouch = false;
+        return;
+      }
+
+      // Ensure click/tap was on the canvas itself, not bubbled from any UI element
       if (e.target !== this.renderer.domElement) return;
 
+      const slop = e.pointerType === 'touch' ? 12 : 6;
       const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
       const elapsed = performance.now() - pointerDownTime;
 
       // Ignore camera drag (orbit/pan) operations or prolonged presses
-      if (isPointerDragging || dist > 6 || elapsed > 450) {
+      if (isPointerDragging || dist > slop || elapsed > 500) {
         return;
       }
 
@@ -448,7 +512,7 @@ export class Campus3D {
           if (this.selectedBuildingId === bldgId && this.cameraController.isTransitioning) {
             return;
           }
-          // Deliberate click on building: smoothly zoom camera and open inspector
+          // Deliberate click/tap on building: smoothly zoom camera and open inspector
           this.selectBuilding(bldgId, true);
         }
       } else {
@@ -616,7 +680,8 @@ export class Campus3D {
 
   animate() {
     requestAnimationFrame(this.animate);
-    const delta = this.clock.getDelta();
+    // Clamp delta so backgrounding/switching tabs on mobile doesn't cause animation spikes
+    const delta = Math.min(this.clock.getDelta(), 0.1);
     const elapsed = this.clock.getElapsedTime();
 
     // Update camera controller & path ribbon animations

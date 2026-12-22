@@ -13,7 +13,7 @@ export class CameraController {
 
     // Architectural viewing limits
     this.controls.minDistance = 25; // Prevents entering building interiors
-    this.controls.maxDistance = 280; // Prevents zooming too far away into void
+    this.controls.maxDistance = this._getMaxDistance(); // Allows full campus framing on portrait phones
     this.controls.maxPolarAngle = Math.PI / 2 - 0.08; // ~85 deg: prevents going beneath ground
     this.controls.minPolarAngle = 0.12; // Prevents top-down gimbal lock flip
 
@@ -35,6 +35,13 @@ export class CameraController {
       TWO: THREE.TOUCH.DOLLY_PAN
     };
 
+    // Let user immediately take over when dragging or pinching during a camera animation
+    this.controls.addEventListener('start', () => {
+      if (this.isTransitioning) {
+        this.isTransitioning = false;
+      }
+    });
+
     // Animation transition state
     this.isTransitioning = false;
     this.targetPos = new THREE.Vector3();
@@ -49,6 +56,26 @@ export class CameraController {
 
     // Default Overview Camera Setup
     this.setOverviewView(false);
+  }
+
+  /**
+   * Keeps camera framing identical on desktop/landscape (scale = 1.0) while
+   * pulling back smoothly on narrow portrait phones so the campus isn't cropped.
+   */
+  _getResponsiveScale() {
+    const aspect = this.camera.aspect || 1;
+    if (aspect >= 1) return 1;
+    return Math.min(1.65, Math.max(1, 1 / Math.sqrt(aspect)));
+  }
+
+  _getMaxDistance() {
+    return Math.round(280 * this._getResponsiveScale());
+  }
+
+  updateResponsiveLimits() {
+    if (this.controls) {
+      this.controls.maxDistance = this._getMaxDistance();
+    }
   }
 
   setupTouchpadAndWheelHandlers() {
@@ -130,8 +157,10 @@ export class CameraController {
 
   setOverviewView(animate = true) {
     this.camera.up.set(0, 1, 0);
-    const pos = new THREE.Vector3(-6, 115, 155);
+    const scale = this._getResponsiveScale();
     const target = new THREE.Vector3(-4, 0, -5);
+    const offset = new THREE.Vector3(-2, 115, 160).multiplyScalar(scale);
+    const pos = target.clone().add(offset);
     this.transitionTo(pos, target, animate ? 1.0 : 0);
   }
 
@@ -144,7 +173,8 @@ export class CameraController {
 
   setTopPlanView(animate = true) {
     this.camera.up.set(0, 0, -1);
-    const pos = new THREE.Vector3(-4, 235, 0);
+    const scale = this._getResponsiveScale();
+    const pos = new THREE.Vector3(-4, Math.min(390, 235 * scale), 0);
     const target = new THREE.Vector3(-4, 0, 0);
     this.transitionTo(pos, target, animate ? 1.0 : 0);
   }
@@ -162,7 +192,8 @@ export class CameraController {
     const maxHoriz = Math.max(w, d, 18);
 
     // Calculate suitable zoom distance based on the building's physical dimensions and height
-    const zoomDist = Math.max(36, Math.min(130, maxHoriz * 1.15 + h * 0.7));
+    const scale = this._getResponsiveScale();
+    const zoomDist = Math.max(36, Math.min(180, (maxHoriz * 1.15 + h * 0.7) * scale));
 
     // Preserve the user's current horizontal viewing azimuth
     const currentDir = new THREE.Vector3().subVectors(this.camera.position, this.controls.target);

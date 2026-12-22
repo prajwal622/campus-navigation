@@ -34,30 +34,18 @@ export class MinimapController {
 
     this._buildCanvas();
     this._buildToggle();
-    this.visible = true;
+    // Start collapsed on small mobile screens so the 3D campus map stays unobstructed
+    this.visible = window.innerWidth > 640;
     this._drawn = false; // static background drawn once
+    this._lastTickMs = 0;
+    this._syncVisibilityClasses();
   }
 
   /* ── Canvas DOM Setup ──────────────────────────────────────────── */
   _buildCanvas() {
-    // Wrapper
+    // Wrapper (positioning & sizing controlled by CSS for desktop/tablet/mobile responsiveness)
     this.wrapper = document.createElement('div');
     this.wrapper.id = 'minimap-wrapper';
-    this.wrapper.style.cssText = `
-      position: absolute;
-      bottom: 72px;
-      right: 12px;
-      width: ${this.W}px;
-      background: rgba(13,17,23,0.90);
-      border: 1px solid rgba(56,189,248,0.25);
-      border-radius: 10px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.65), 0 0 0 1px rgba(56,189,248,0.08);
-      overflow: hidden;
-      z-index: 45;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    `;
 
     // Title strip
     const title = document.createElement('div');
@@ -87,7 +75,7 @@ export class MinimapController {
     this.canvas = document.createElement('canvas');
     this.canvas.width  = this.W;
     this.canvas.height = this.H;
-    this.canvas.style.cssText = `display: block; width: ${this.W}px; height: ${this.H}px;`;
+    this.canvas.style.cssText = `display: block; width: 100%; height: auto;`;
     this.wrapper.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d');
 
@@ -113,40 +101,18 @@ export class MinimapController {
     this.toggleBtn = document.createElement('button');
     this.toggleBtn.id = 'btn-toggle-minimap';
     this.toggleBtn.title = 'Toggle Minimap';
-    this.toggleBtn.style.cssText = `
-      position: absolute;
-      bottom: 236px;
-      right: 12px;
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      background: rgba(13,17,23,0.85);
-      border: 1px solid rgba(255,255,255,0.12);
-      color: rgba(148,163,184,0.8);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 50;
-      transition: all 0.18s ease;
-      backdrop-filter: blur(8px);
-    `;
+    this.toggleBtn.setAttribute('aria-label', 'Toggle campus minimap');
     this.toggleBtn.innerHTML = `
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <rect x="3" y="3" width="7" height="7" rx="1"/>
         <rect x="14" y="3" width="7" height="7" rx="1"/>
         <rect x="3" y="14" width="7" height="7" rx="1"/>
         <rect x="14" y="14" width="7" height="7" rx="1"/>
       </svg>
     `;
-    this.toggleBtn.addEventListener('click', () => this.toggle());
-    this.toggleBtn.addEventListener('mouseenter', () => {
-      this.toggleBtn.style.borderColor = 'rgba(56,189,248,0.45)';
-      this.toggleBtn.style.color = '#38bdf8';
-    });
-    this.toggleBtn.addEventListener('mouseleave', () => {
-      this.toggleBtn.style.borderColor = 'rgba(255,255,255,0.12)';
-      this.toggleBtn.style.color = 'rgba(148,163,184,0.8)';
+    this.toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.toggle();
     });
     document.querySelector('.app-3d-root').appendChild(this.toggleBtn);
   }
@@ -366,17 +332,27 @@ export class MinimapController {
     }
   }
 
-  toggle() {
-    this.visible = !this.visible;
-    this.wrapper.style.opacity = this.visible ? '1' : '0';
-    this.wrapper.style.transform = this.visible ? 'scale(1)' : 'scale(0.92)';
-    this.wrapper.style.pointerEvents = this.visible ? 'auto' : 'none';
-    this.toggleBtn.style.color = this.visible ? '#38bdf8' : 'rgba(148,163,184,0.8)';
+  _syncVisibilityClasses() {
+    this.wrapper.classList.toggle('minimap-hidden', !this.visible);
+    this.toggleBtn.classList.toggle('minimap-open', this.visible);
+    this.toggleBtn.style.color = this.visible ? '#38bdf8' : 'rgba(148,163,184,0.85)';
     this.toggleBtn.style.borderColor = this.visible ? 'rgba(56,189,248,0.45)' : 'rgba(255,255,255,0.12)';
   }
 
-  /** Called from the main animation loop each frame */
+  toggle() {
+    this.visible = !this.visible;
+    this._syncVisibilityClasses();
+    if (this.visible) this.update();
+  }
+
+  /** Called from the main animation loop each frame (throttled on mobile) */
   tick() {
+    if (!this.visible) return;
+    if (this.campus.isMobileDevice) {
+      const now = performance.now();
+      if (now - this._lastTickMs < 66) return; // ~15fps on mobile saves CPU/battery
+      this._lastTickMs = now;
+    }
     this.update();
   }
 }

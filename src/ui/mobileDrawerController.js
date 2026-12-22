@@ -1,4 +1,5 @@
 import { BUILDINGS_3D } from '../data/campus3DData.js';
+import { FloorPlanViewer } from './FloorPlanViewer.js';
 
 const CAT_META = {
   academic:  { label: 'Academic',          color: '#38bdf8' },
@@ -37,6 +38,9 @@ export class MobileDrawerController {
     this._wireEvents();
     this._populateSelects();
     this._syncCameraNavBtns('overview');
+    if (this.navLabels && this.campus) {
+      this.navLabels.classList.toggle('active', Boolean(this.campus.labelsVisible));
+    }
   }
 
   _cacheDom() {
@@ -85,6 +89,7 @@ export class MobileDrawerController {
     this.mobBldgRooms        = document.getElementById('mob-bldg-rooms');
     this.mobBtnNavTo         = document.getElementById('mob-btn-nav-to');
     this.mobBtnNavFrom       = document.getElementById('mob-btn-nav-from');
+    this.mobBtnFloorPlan     = document.getElementById('mob-btn-floor-plan');
     this.mobBtnClearInspector = document.getElementById('mob-btn-clear-inspector');
 
     this.mobSearchInput    = document.getElementById('mobile-search-input');
@@ -194,6 +199,24 @@ export class MobileDrawerController {
         this._showInspectorEmpty();
       });
     }
+    if (this.mobBtnFloorPlan) {
+      this.mobBtnFloorPlan.addEventListener('click', () => {
+        if (!this._selectedBuilding || !FloorPlanViewer.hasFloorPlan(this._selectedBuilding.id)) return;
+        const viewer = this.ui && this.ui._floorPlanViewer;
+        if (viewer) {
+          viewer.open(this._selectedBuilding.id, this._selectedBuilding.name);
+        }
+      });
+    }
+
+    // Isolate mobile search & drawer events so touches never leak to 3D canvas
+    ['.mobile-search-bar', '.mobile-bottom-nav', '#mobile-bottom-drawer'].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (!el) return;
+      ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'wheel', 'touchstart', 'touchmove', 'touchend'].forEach(evt => {
+        el.addEventListener(evt, (e) => e.stopPropagation(), { passive: true });
+      });
+    });
 
     // Mobile search
     if (this.mobSearchInput) {
@@ -240,14 +263,19 @@ export class MobileDrawerController {
       if (!this._isDragging) return;
       this._isDragging = false;
       this.drawer.style.transition = '';
-      if (this._dragCurrentY > 100) { this.closeDrawer(); }
-      else { this.drawer.style.transform = 'translateY(0)'; }
+      if (this._dragCurrentY > 90) {
+        this.closeDrawer();
+      } else {
+        this.drawer.style.transform = '';
+      }
+      this._dragCurrentY = 0;
     }, { passive: true });
   }
 
   openDrawer(tab = 'route') {
     this._switchTab(tab);
     this._drawerOpen = true;
+    this.drawer.style.transform = '';
     this.drawer.classList.add('open');
     this.scrim.classList.add('open');
     document.body.style.overflow = 'hidden';
@@ -255,6 +283,7 @@ export class MobileDrawerController {
 
   closeDrawer() {
     this._drawerOpen = false;
+    this.drawer.style.transform = '';
     this.drawer.classList.remove('open');
     this.scrim.classList.remove('open');
     document.body.style.overflow = '';
@@ -294,6 +323,11 @@ export class MobileDrawerController {
         tag.textContent = r;
         this.mobBldgRooms.appendChild(tag);
       });
+    }
+    if (this.mobBtnFloorPlan) {
+      const hasFP = FloorPlanViewer.hasFloorPlan(bldg.id);
+      this.mobBtnFloorPlan.classList.toggle('fp-unavailable', !hasFP);
+      this.mobBtnFloorPlan.title = hasFP ? `View ${bldg.name} floor plan` : 'Floor plan not available';
     }
     this._showInspectorContent();
     this.openDrawer('inspector');
@@ -422,10 +456,12 @@ export class MobileDrawerController {
 
   _handleMobileSearch(query) {
     if (!query) { this.mobSearchDropdown.classList.remove('visible'); return; }
+    const isSteamh = query.includes('steamh');
     const results = BUILDINGS_3D.filter(b =>
       b.name.toLowerCase().includes(query) ||
       (b.shortName && b.shortName.toLowerCase().includes(query)) ||
       b.description.toLowerCase().includes(query) ||
+      (isSteamh && b.id === 'puc_building') ||
       (b.rooms && b.rooms.some(r => r.toLowerCase().includes(query)))
     );
     this._renderMobileSearchResults(results);

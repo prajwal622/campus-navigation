@@ -433,11 +433,14 @@ export class WalkingAvatar {
       avatarPos.z + behind.z
     );
 
-    // Smoothly lerp camera position
+    // Smoothly lerp camera position & OrbitControls target so follow mode doesn't fight damping
     this.camera.position.lerp(camTarget, 0.06);
 
-    // Look at avatar with slight elevation
     const lookTarget = new THREE.Vector3(avatarPos.x, 1.2, avatarPos.z);
-    this.camera.lookAt(lookTarget);
+    if (this.cameraController && this.cameraController.controls) {
+      this.cameraController.controls.target.lerp(lookTarget, 0.1);
+    } else {
+      this.camera.lookAt(lookTarget);
+    }
   }
 }

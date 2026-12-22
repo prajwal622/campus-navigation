@@ -263,15 +263,17 @@ export class FloorPlanViewer {
       this._svgWrap.style.cursor = 'grab';
     });
 
-    // Touch pinch-zoom + pan
+    // Touch pinch-zoom + pan (supports smooth 2-finger pan+zoom and 2→1 finger transitions)
     let lastTouchDist = null;
     let lastTouchMid = null;
     this._svgWrap.addEventListener('touchstart', (e) => {
       if (e.touches.length === 1) {
         this._isPanning = true;
         this._panStart = { x: e.touches[0].clientX - this._tx, y: e.touches[0].clientY - this._ty };
-      }
-      if (e.touches.length === 2) {
+        lastTouchDist = null;
+        lastTouchMid = null;
+      } else if (e.touches.length === 2) {
+        this._isPanning = false;
         lastTouchDist = Math.hypot(
           e.touches[0].clientX - e.touches[1].clientX,
           e.touches[0].clientY - e.touches[1].clientY
@@ -285,12 +287,11 @@ export class FloorPlanViewer {
 
     this._svgWrap.addEventListener('touchmove', (e) => {
       e.preventDefault();
-      if (e.touches.length === 1 && this._isPanning) {
+      if (e.touches.length === 1 && this._isPanning && this._panStart) {
         this._tx = e.touches[0].clientX - this._panStart.x;
         this._ty = e.touches[0].clientY - this._panStart.y;
         this._applyTransform();
-      }
-      if (e.touches.length === 2 && lastTouchDist !== null) {
+      } else if (e.touches.length === 2 && lastTouchDist !== null && lastTouchDist > 0) {
         const dist = Math.hypot(
           e.touches[0].clientX - e.touches[1].clientX,
           e.touches[0].clientY - e.touches[1].clientY
@@ -300,15 +301,35 @@ export class FloorPlanViewer {
           x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
           y: (e.touches[0].clientY + e.touches[1].clientY) / 2,
         };
+        if (lastTouchMid) {
+          this._tx += mid.x - lastTouchMid.x;
+          this._ty += mid.y - lastTouchMid.y;
+        }
         this._zoom(factor, mid.x, mid.y);
         lastTouchDist = dist;
         lastTouchMid = mid;
       }
     }, { passive: false });
 
-    this._svgWrap.addEventListener('touchend', () => {
+    this._svgWrap.addEventListener('touchend', (e) => {
+      if (e.touches.length === 1) {
+        this._isPanning = true;
+        this._panStart = { x: e.touches[0].clientX - this._tx, y: e.touches[0].clientY - this._ty };
+        lastTouchDist = null;
+        lastTouchMid = null;
+      } else if (e.touches.length === 0) {
+        this._isPanning = false;
+        this._panStart = null;
+        lastTouchDist = null;
+        lastTouchMid = null;
+      }
+    });
+
+    this._svgWrap.addEventListener('touchcancel', () => {
       this._isPanning = false;
+      this._panStart = null;
       lastTouchDist = null;
+      lastTouchMid = null;
     });
   }
 

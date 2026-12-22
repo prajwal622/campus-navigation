@@ -206,6 +206,26 @@ export class UI3DController {
       }
     });
 
+    // Stop propagation on shortcuts modal too
+    if (this.shortcutsModal) {
+      this.shortcutsModal.addEventListener('click', (e) => {
+        if (e.target === this.shortcutsModal) {
+          this.shortcutsModal.style.display = 'none';
+        }
+      });
+    }
+    if (this.btnShortcutsHelp && this.shortcutsModal) {
+      this.btnShortcutsHelp.addEventListener('click', () => {
+        const isVisible = this.shortcutsModal.style.display !== 'none';
+        this.shortcutsModal.style.display = isVisible ? 'none' : 'flex';
+      });
+    }
+    if (this.btnCloseShortcuts && this.shortcutsModal) {
+      this.btnCloseShortcuts.addEventListener('click', () => {
+        this.shortcutsModal.style.display = 'none';
+      });
+    }
+
     // Search Autocomplete
     this.searchInput.addEventListener('input', (e) => {
       this.handleSearch(e.target.value.trim().toLowerCase());
@@ -415,12 +435,21 @@ export class UI3DController {
   }
 
   filterBuildingsByCategory(catId) {
+    const isMobile = window.innerWidth <= 640;
+    const mobDropdown = document.getElementById('mobile-search-dropdown');
+
     if (catId === 'all') {
       this.searchDropdown.classList.remove('visible');
+      if (mobDropdown) mobDropdown.classList.remove('visible');
       return;
     }
 
     const filtered = BUILDINGS_3D.filter(b => b.category === catId);
+    if (isMobile && window.mobileDrawer && mobDropdown) {
+      window.mobileDrawer._renderMobileSearchResults(filtered);
+      mobDropdown.classList.add('visible');
+      return;
+    }
     this.renderSearchResults(filtered);
     this.searchDropdown.classList.add('visible');
   }
