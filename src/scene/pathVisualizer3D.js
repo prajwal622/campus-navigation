@@ -137,16 +137,30 @@ export class PathVisualizer3D {
     // Exact centerline CurvePath with tight junction fillets
     this.curve = this._buildAlignedCurve(points);
     const totalLen = Math.max(1, this.curve.getLength());
-    const sampleCount = Math.max(48, Math.ceil(totalLen * 1.5));
+    const sampleCount = Math.max(80, Math.ceil(totalLen * 2.5));
     const sampledPts = this.curve.getSpacedPoints(sampleCount);
 
-    // Deep Navy Blue Ground-Hugging Route Ribbon
-    const ribbonGeo = this._buildRibbonGeometry(sampledPts, 0.52, 0.118, 0.185);
+    // Subtle crisp light border strip underneath for high contrast in Day, Evening & Night modes
+    const borderGeo = this._buildRibbonGeometry(sampledPts, 1.08, 0.112, 0.15);
+    const borderMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      emissive: 0x94a3b8,
+      emissiveIntensity: 0.18,
+      roughness: 0.6,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1
+    });
+    const borderMesh = new THREE.Mesh(borderGeo, borderMat);
+    this.routeGroup.add(borderMesh);
+
+    // Wide, Solid Deep Navy Blue Ground-Level Navigation Strip (1.84m wide on 3.2m walkway)
+    const ribbonGeo = this._buildRibbonGeometry(sampledPts, 0.92, 0.125, 0.225);
     const ribbonMat = new THREE.MeshStandardMaterial({
-      color: 0x1e3a8a,
-      emissive: 0x172554,
-      emissiveIntensity: 0.35,
-      roughness: 0.4,
+      color: 0x172554,
+      emissive: 0x1e3a8a,
+      emissiveIntensity: 0.45,
+      roughness: 0.35,
       metalness: 0.12,
       polygonOffset: true,
       polygonOffsetFactor: -2,
@@ -161,7 +175,7 @@ export class PathVisualizer3D {
       { pt: points[0], color: 0x059669 },
       { pt: points[points.length - 1], color: 0xdc2626 }
     ].forEach(({ pt, color }) => {
-      const padGeo = new THREE.CylinderGeometry(0.72, 0.72, 0.08, 20);
+      const padGeo = new THREE.CylinderGeometry(1.05, 1.05, 0.10, 24);
       const padMat = new THREE.MeshStandardMaterial({
         color,
         emissive: color,
@@ -169,7 +183,7 @@ export class PathVisualizer3D {
         roughness: 0.35
       });
       const pad = new THREE.Mesh(padGeo, padMat);
-      pad.position.set(pt.x, 0.15, pt.z);
+      pad.position.set(pt.x, 0.17, pt.z);
       this.routeGroup.add(pad);
     });
 

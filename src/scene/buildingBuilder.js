@@ -31,16 +31,16 @@ export class BuildingBuilder {
       metalness: 0.15
     });
 
-    // Terracotta Roofing Materials (Belagavi / SGBIT Campus signature style)
+    // Terracotta Roofing Materials (Soft muted warm terracotta palette)
     this.matRoofTerracotta = new THREE.MeshStandardMaterial({
-      color: 0xc2410c, // Rich Mangalore / terracotta tile red
-      roughness: 0.65,
-      metalness: 0.08
+      color: 0xd98a6c, // Soft muted terracotta tile
+      roughness: 0.68,
+      metalness: 0.05
     });
 
     this.matRoofTerracottaDark = new THREE.MeshStandardMaterial({
-      color: 0x9a3412, // Deep terracotta ridge capping & fascia
-      roughness: 0.7,
+      color: 0xb5694f, // Muted terracotta ridge capping & fascia
+      roughness: 0.72,
       metalness: 0.05
     });
 
@@ -99,9 +99,9 @@ export class BuildingBuilder {
 
     // Temple Sacred Materials
     this.matTempleStone = new THREE.MeshStandardMaterial({
-      color: 0xd97706, // Traditional warm carved sandstone / ochre
+      color: 0xdca668, // Soft warm sandstone / ochre
       roughness: 0.7,
-      metalness: 0.1
+      metalness: 0.08
     });
 
     this.matTempleGold = new THREE.MeshStandardMaterial({
@@ -170,7 +170,7 @@ export class BuildingBuilder {
 
     // Running Track & Physical Scale Model Finishes
     this.matTrackClay = new THREE.MeshStandardMaterial({
-      color: 0xba4318, // Rich terracotta athletic clay running track (matching physical model)
+      color: 0xc97b5f, // Soft muted athletic clay running track
       roughness: 0.88,
       metalness: 0.05
     });
@@ -195,7 +195,7 @@ export class BuildingBuilder {
     });
 
     this.matOrangeRoof = new THREE.MeshStandardMaterial({
-      color: 0xea580c, // Security booth orange hip roof (matching physical model video)
+      color: 0xe0966c, // Soft muted apricot-terracotta hip roof
       roughness: 0.65
     });
 
@@ -1740,10 +1740,10 @@ export class BuildingBuilder {
     body.position.y = height / 2;
     group.add(body);
 
-    // Warm terracotta accent band at mid-height
+    // Soft warm terracotta accent band at mid-height
     const bandGeo = new THREE.BoxGeometry(w + 0.3, 0.55, d + 0.3);
     const band = new THREE.Mesh(bandGeo, new THREE.MeshStandardMaterial({
-      color: 0xf97316, roughness: 0.65, metalness: 0.05
+      color: 0xe5a278, roughness: 0.65, metalness: 0.05
     }));
     band.position.y = height * 0.5;
     group.add(band);
