@@ -59,7 +59,7 @@ export class Campus3D {
     const initW = Math.max(1, this.container.clientWidth || window.innerWidth);
     const initH = Math.max(1, this.container.clientHeight || window.innerHeight);
     const aspect = initW / initH;
-    this.camera = new THREE.PerspectiveCamera(45, aspect, 0.5, 1200);
+    this.camera = new THREE.PerspectiveCamera(45, aspect, 0.5, 3000);
     this.camera.position.set(-85, 95, 145);
 
     // 3. WebGL Renderer (cap DPR on mobile to prevent excessive GPU fill-rate)

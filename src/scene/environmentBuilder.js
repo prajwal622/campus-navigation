@@ -222,11 +222,11 @@ export class EnvironmentBuilder {
    * 1. Ground Terrain Base, Boundary Walls & SGBIT Grand Entrance Gate
    */
   buildTerrain(group) {
-    // Vast outer ground plane
-    const outerPlaneGeo = new THREE.PlaneGeometry(420, 360);
+    // Seamless horizon-extending outer grass terrain (eliminates visible square cutout when zoomed out)
+    const outerPlaneGeo = new THREE.CircleGeometry(2400, 64);
     const outerPlane = new THREE.Mesh(outerPlaneGeo, this.matGrass);
     outerPlane.rotation.x = -Math.PI / 2;
-    outerPlane.position.y = -0.05;
+    outerPlane.position.y = -0.02;
     outerPlane.name = 'ground_plane';
     group.add(outerPlane);
 
