@@ -31,28 +31,28 @@ export class BuildingBuilder {
       metalness: 0.15
     });
 
-    // Custom Rooftop Materials (#011C4A Deep Navy Blue across campus rooftops; Admin Block kept white)
+    // Custom Rooftop Materials (#647C8F muted slate blue-grey across campus rooftops; Admin Block kept white)
     this.matRoofTerracotta = new THREE.MeshStandardMaterial({
-      color: 0x011c4a,
-      emissive: 0x022866,
-      emissiveIntensity: 0.25,
-      roughness: 0.55,
+      color: 0x647c8f,
+      emissive: 0x1e293b,
+      emissiveIntensity: 0.14,
+      roughness: 0.62,
       metalness: 0.08
     });
 
     this.matRoofTerracottaDark = new THREE.MeshStandardMaterial({
-      color: 0x011c4a,
-      emissive: 0x011c4a,
-      emissiveIntensity: 0.2,
-      roughness: 0.68,
+      color: 0x647c8f,
+      emissive: 0x16202a,
+      emissiveIntensity: 0.12,
+      roughness: 0.72,
       metalness: 0.08
     });
 
     this.matRoofWhite = new THREE.MeshStandardMaterial({
-      color: 0x011c4a,
-      emissive: 0x022866,
-      emissiveIntensity: 0.25,
-      roughness: 0.55,
+      color: 0x647c8f,
+      emissive: 0x1e293b,
+      emissiveIntensity: 0.14,
+      roughness: 0.62,
       metalness: 0.08
     });
 
@@ -201,10 +201,10 @@ export class BuildingBuilder {
     });
 
     this.matOrangeRoof = new THREE.MeshStandardMaterial({
-      color: 0x011c4a,
-      emissive: 0x022866,
-      emissiveIntensity: 0.25,
-      roughness: 0.55
+      color: 0x647c8f,
+      emissive: 0x1e293b,
+      emissiveIntensity: 0.14,
+      roughness: 0.62
     });
 
     this.matBenchWood = new THREE.MeshStandardMaterial({
@@ -2204,14 +2204,14 @@ export class BuildingBuilder {
       }
     }
 
-    // Arched Canopy Roof (#011C4A)
+    // Arched Canopy Roof (#647C8F)
     const roofCurveGeo = new THREE.CylinderGeometry(shedD / 2 + 0.2, shedD / 2 + 0.2, shedW + 0.6, 16, 1, false, 0, Math.PI);
     const roofMat = new THREE.MeshStandardMaterial({
-      color: 0x011c4a,
-      emissive: 0x022866,
-      emissiveIntensity: 0.25,
+      color: 0x647c8f,
+      emissive: 0x1e293b,
+      emissiveIntensity: 0.14,
       metalness: 0.1,
-      roughness: 0.55,
+      roughness: 0.62,
       side: THREE.DoubleSide
     });
     const canopy = new THREE.Mesh(roofCurveGeo, roofMat);
