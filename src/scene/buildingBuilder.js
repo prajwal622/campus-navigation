@@ -103,13 +103,13 @@ export class BuildingBuilder {
       metalness: 0.1
     });
 
-    // Temple Sacred Materials (#C8753D Terracotta Orange)
+    // Temple Sacred Materials (#A95725 Dark Burnt-Orange)
     this.matTempleStone = new THREE.MeshStandardMaterial({
-      color: 0xc8753d,
-      emissive: 0x331b0b,
-      emissiveIntensity: 0.12,
-      roughness: 0.68,
-      metalness: 0.06
+      color: 0xa95725,
+      emissive: 0x2b1507,
+      emissiveIntensity: 0.14,
+      roughness: 0.65,
+      metalness: 0.05
     });
 
     this.matTempleGold = new THREE.MeshStandardMaterial({
@@ -176,10 +176,12 @@ export class BuildingBuilder {
       metalness: 0.1
     });
 
-    // Running Track & Physical Scale Model Finishes
+    // Running Track & Physical Scale Model Finishes (#A95725)
     this.matTrackClay = new THREE.MeshStandardMaterial({
-      color: 0xcf8e5d, // Soft muted earthy athletic clay running track
-      roughness: 0.88,
+      color: 0xa95725,
+      emissive: 0x2b1507,
+      emissiveIntensity: 0.14,
+      roughness: 0.85,
       metalness: 0.04
     });
 
